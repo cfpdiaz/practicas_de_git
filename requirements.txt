@@ -8,6 +8,7 @@ idna==3.20
 python-dotenv==1.2.4
 requests==2.34.2
 urllib3==2.8.0
+langgraph==1.2.24
 
 # Dependencias de desarrollo y pruebas
 pytest==8.4.2

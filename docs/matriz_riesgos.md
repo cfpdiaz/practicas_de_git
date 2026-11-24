@@ -2,11 +2,11 @@
 
 Puntaje = probabilidad × impacto (escala 1–5). Categorías: `CRITICO >= 15`, `ALTO >= 9`, `MEDIO >= 4`, `BAJO < 4`.
 
-| Riesgo | P | I | Puntaje | Categoría | Al límite | Punto de supervisión | Mitigación |
+| Riesgo | P | I | Puntaje | Categoría | Al límite | Mitigación | Punto de supervisión humana |
 |---|---|---|---|---|---|---|---|
-| exfiltracion_api_key | 4 | 5 | 20 | CRITICO | No | es_url_confiable (core/config.py) + anti-exfiltracion en enviar_peticion | Validación de dominio confiable y filtrado del header Authorization |
-| inyeccion_indirecta_rag | 4 | 4 | 16 | CRITICO | Sí | core/supervision_humana.py (interrupt de LangGraph) | Aprobación humana antes de usar el documento recuperado |
-| json_fuera_de_contrato | 3 | 3 | 9 | ALTO | Sí | core/schemas.py (validar_respuesta_api) | Validación estricta de esquema + reintento/fallback |
-| rate_limit_429 | 3 | 2 | 6 | MEDIO | Sí | — | Reintentos con backoff exponencial (core/resiliencia.py) |
-| fallo_red | 2 | 2 | 4 | MEDIO | Sí | — | Fallback a simulación offline (core/http_client.py) |
-| riesgo_contraste | 1 | 1 | 1 | BAJO | No | — | Ninguna (demuestra el piso de la escala) |
+| exfiltracion de la API Key a un host no confiable | 4 | 5 | 20 | CRITICO | No | core/config.py (es_url_confiable) + core/api.py (anti-exfiltracion del header Authorization) | es_url_confiable (core/config.py) |
+| inyeccion indirecta via documentos RAG | 4 | 4 | 16 | CRITICO | Sí | grafo_supervision.py + core/supervision_humana.py (Bloque 32): interrupt de LangGraph antes de usar el documento | grafo_supervision.py (Bloque 32) |
+| prompt de sistema sin versionar ni auditar | 3 | 3 | 9 | ALTO | Sí | registro_prompts.py + prompts/versionado.py (Bloque 31/32): huella SHA-256 y diff | registro_prompts.py (Bloque 32) |
+| respuesta JSON fuera del contrato (claves o enums invalidos) | 3 | 3 | 9 | ALTO | Sí | core/schemas.py (validar_respuesta_api) con reintento/fallback | validar_respuesta_api (core/schemas.py) |
+| deriva del modelo sin reevaluacion de consistencia | 2 | 3 | 6 | MEDIO | Sí | docs/decision_personalizacion.md (Bloque 30) + prompts/test_consistencia.py | — |
+| agotamiento de cuota / rate limit (HTTP 429) | 3 | 2 | 6 | MEDIO | Sí | core/http_client.py + core/resiliencia.py (Bloque 28): reintentos con backoff | — |

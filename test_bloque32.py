@@ -7,6 +7,7 @@ LangGraph y matriz de riesgos) y la ejecución del script ``correr_bloque32.py``
 
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 from prompts.versionado import (
@@ -27,6 +28,11 @@ from core.matriz_riesgos import (
     generar_markdown,
     validar_puntos_supervision,
 )
+
+# Módulos de la raíz exigidos por la entrega del Bloque 32.
+import registro_prompts
+import grafo_supervision
+import matriz_riesgos as matriz_raiz
 
 RAIZ = Path(__file__).resolve().parent
 
@@ -161,3 +167,80 @@ class TestCorrerBloque32:
         assert resultado.returncode == 0, resultado.stderr
         assert "__interrupt__" in resultado.stdout
         assert "3/3 piezas validadas" in resultado.stdout
+
+
+# --------------------------------------------------------------------------- #
+# Módulos de la raíz: registro_prompts, grafo_supervision, matriz_riesgos
+# --------------------------------------------------------------------------- #
+
+class TestRegistroPromptsRaiz:
+    def test_huella_prompt(self):
+        huella = registro_prompts.huella_prompt("hola")
+        assert len(huella) == 12
+        assert huella == registro_prompts.huella_prompt("hola")
+        assert huella != registro_prompts.huella_prompt("chao")
+
+    def test_registro_y_ultima(self):
+        reg = registro_prompts.RegistroDePrompts()
+        v1 = reg.registrar("x", "texto uno", "autor", "nota 1")
+        v2 = reg.registrar("x", "texto dos", "autor", "nota 2")
+        assert v1["huella"] == registro_prompts.huella_prompt("texto uno")
+        assert v2["fecha"] == str(date.today())
+        assert reg.ultima("x") is v2
+        assert reg.ultima("inexistente") is None
+
+    def test_diff_prompts(self):
+        diff = registro_prompts.diff_prompts("a b c", "a B c")
+        assert any("-b" in linea for linea in diff)
+        assert any("+B" in linea for linea in diff)
+
+
+class TestGrafoSupervisionRaiz:
+    def test_interrupcion_y_aprobacion(self):
+        from langgraph.types import Command
+
+        config = {"configurable": {"thread_id": "t-aprobar-raiz"}}
+        primera = grafo_supervision.app_despliegue.invoke({"huella_nueva": "abc"}, config)
+        assert "__interrupt__" in primera
+
+        reanudada = grafo_supervision.app_despliegue.invoke(Command(resume=True), config)
+        assert "__interrupt__" not in reanudada
+        assert reanudada["aprobado"] is True
+
+    def test_rechazo(self):
+        from langgraph.types import Command
+
+        config = {"configurable": {"thread_id": "t-rechazar-raiz"}}
+        grafo_supervision.app_despliegue.invoke({"huella_nueva": "abc"}, config)
+        reanudada = grafo_supervision.app_despliegue.invoke(Command(resume=False), config)
+        assert reanudada["aprobado"] is False
+
+
+class TestMatrizRaiz:
+    def test_puntaje_riesgo(self):
+        assert matriz_raiz.puntaje_riesgo(4, 5) == 20
+        assert matriz_raiz.puntaje_riesgo(1, 1) == 1
+
+    def test_categoria_riesgo(self):
+        assert matriz_raiz.categoria_riesgo(20) == "CRITICO"
+        assert matriz_raiz.categoria_riesgo(15) == "CRITICO"
+        assert matriz_raiz.categoria_riesgo(9) == "ALTO"
+        assert matriz_raiz.categoria_riesgo(4) == "MEDIO"
+        assert matriz_raiz.categoria_riesgo(3) == "BAJO"
+
+    def test_esta_en_el_limite(self):
+        assert matriz_raiz.esta_en_el_limite(4, 4) is True
+        assert matriz_raiz.esta_en_el_limite(1, 1) is False
+        assert matriz_raiz.esta_en_el_limite(5, 5) is False
+
+    def test_mis_riesgos(self):
+        assert len(matriz_raiz.mis_riesgos) >= 5
+        categorias = set()
+        for r in matriz_raiz.mis_riesgos:
+            assert set(r) >= {"riesgo", "probabilidad", "impacto", "mitigacion"}
+            categorias.add(
+                matriz_raiz.categoria_riesgo(
+                    matriz_raiz.puntaje_riesgo(r["probabilidad"], r["impacto"])
+                )
+            )
+        assert categorias & {"CRITICO", "ALTO"}

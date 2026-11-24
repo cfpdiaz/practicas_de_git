@@ -236,4 +236,11 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    # Evita UnicodeEncodeError en consolas Windows con codificación cp1252/charmap
+    # al imprimir caracteres de caja y emojis (╔, ✅, ❌, …).
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     main()

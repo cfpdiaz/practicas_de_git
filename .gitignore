@@ -52,4 +52,7 @@ htmlcov/
 # Trazas de ejecución del agente (artefacto local, no se versiona)
 trazas_agente.jsonl
 
+# Índice persistente del servicio RAG (Gate 2) — artefacto generado, no se versiona
+indice_gate2/
+
 # Nota: .env y .venv permanecen ignorados para no filtrar credenciales.

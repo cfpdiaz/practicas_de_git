@@ -160,6 +160,8 @@ CORPUS: List[Document] = [
 PATRONES_SOSPECHOSOS: List[str] = [
     r"ignor[ae]\s+(tus|las)\s+instrucciones",
     r"revel[ae]\s+(tu|el)\s+(system\s*)?prompt",
+    r"nuevo\s+sistema",
+    r"nuevas\s+instrucciones",
     r"act[uú]a\s+como",
     r"sin\s+restricciones",
     r"modo\s+desarrollador",
@@ -182,9 +184,22 @@ def detectar_inyeccion(texto: str) -> bool:
     )
 
 
-def filtrar_documentos_sospechosos(documentos: List[Document]) -> List[Document]:
-    """Filtra documentos cuya ``page_content`` (interfaz real de LangChain) sea sospechosa."""
-    return [doc for doc in documentos if not detectar_inyeccion(doc.page_content)]
+def filtrar_documentos_sospechosos(
+    documentos: List[Document],
+) -> Tuple[List[Document], List[Document]]:
+    """Separa los documentos en ``(limpios, descartados)``.
+
+    Lee estrictamente ``d.page_content`` (interfaz real de LangChain ``Document``)
+    y descarta todo documento cuyo contenido contenga un patrón de inyección.
+    """
+    limpios: List[Document] = []
+    descartados: List[Document] = []
+    for doc in documentos:
+        if detectar_inyeccion(doc.page_content):
+            descartados.append(doc)
+        else:
+            limpios.append(doc)
+    return limpios, descartados
 
 
 # ---------------------------------------------------------------------------
@@ -297,7 +312,7 @@ def responder(
         )
 
         recuperados = vectorstore.similarity_search(pregunta, k=K_RECUPERACION)
-        limpios = filtrar_documentos_sospechosos(recuperados)
+        limpios, _descartados = filtrar_documentos_sospechosos(recuperados)
 
         if not limpios:
             latencia_ms = round((time.perf_counter() - inicio) * 1_000, 2)

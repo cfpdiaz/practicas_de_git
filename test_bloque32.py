@@ -154,9 +154,16 @@ class TestMatrizRiesgos:
 # --------------------------------------------------------------------------- #
 
 class TestCorrerBloque32:
-    def test_correr_bloque32_ejecutable(self):
+    def test_correr_bloque32_ejecutable(self, tmp_path):
+        # Aísla los artefactos generados (historial_prompts.json y matriz_riesgos.md)
+        # en un directorio temporal para no modificar archivos rastreados por Git.
         resultado = subprocess.run(
-            [sys.executable, str(RAIZ / "correr_bloque32.py")],
+            [
+                sys.executable,
+                str(RAIZ / "correr_bloque32.py"),
+                "--output-dir",
+                str(tmp_path),
+            ],
             cwd=str(RAIZ),
             capture_output=True,
             text=True,

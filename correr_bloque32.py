@@ -16,6 +16,7 @@ Demuestra y valida las 3 piezas obligatorias:
 Ejecución: ``python correr_bloque32.py``.
 """
 
+import argparse
 from pathlib import Path
 import sys
 
@@ -49,11 +50,11 @@ PROMPT_ENDURECIDO = (
 )
 
 
-def pieza_1_versionado() -> bool:
+def pieza_1_versionado(salida: Path = RAIZ_PROYECTO) -> bool:
     """Versionado de prompts + difflib."""
     from prompts.versionado import comparar_versiones, registrar_version
 
-    ruta_historial = RAIZ_PROYECTO / "prompts" / "historial_prompts.json"
+    ruta_historial = salida / "prompts" / "historial_prompts.json"
 
     registrar_version(
         version="1.0.0",
@@ -133,7 +134,7 @@ def pieza_2_supervision() -> bool:
     return True
 
 
-def pieza_3_matriz() -> bool:
+def pieza_3_matriz(salida: Path = RAIZ_PROYECTO) -> bool:
     """Matriz de riesgos cuantificada."""
     from core.matriz_riesgos import evaluar_riesgos, generar_markdown, validar_puntos_supervision
 
@@ -207,19 +208,34 @@ def pieza_3_matriz() -> bool:
     assert contraste["categoria"] == "BAJO"
     assert contraste["al_limite"] is False
 
-    ruta_md = generar_markdown(evaluados)
+    ruta_md = generar_markdown(evaluados, salida / "docs" / "matriz_riesgos.md")
     print(f"\nMatriz generada en: {ruta_md}")
     return True
 
 
-def main() -> int:
-    """Ejecuta las 3 piezas de la actividad core del Bloque 32."""
-    pieza_1_versionado()
+def main(salida: Path = RAIZ_PROYECTO) -> int:
+    """Ejecuta las 3 piezas de la actividad core del Bloque 32.
+
+    ``salida`` permite redirigir los artefactos generados (historial de prompts y
+    matriz de riesgos) a un directorio temporal, aislándolos en los tests.
+    """
+    pieza_1_versionado(salida)
     pieza_2_supervision()
-    pieza_3_matriz()
+    pieza_3_matriz(salida)
     print("\n=== BLOQUE 32 COMPLETADO: 3/3 piezas validadas ===")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    parser = argparse.ArgumentParser(description="Actividad Core del Bloque 32.")
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=RAIZ_PROYECTO,
+        help=(
+            "Directorio de salida para historial_prompts.json y matriz_riesgos.md "
+            "(por defecto: la raíz del proyecto)."
+        ),
+    )
+    args = parser.parse_args()
+    sys.exit(main(args.output_dir))

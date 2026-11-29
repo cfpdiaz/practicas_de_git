@@ -48,9 +48,11 @@ def paso_1_filtro_inyeccion() -> None:
         metadata={"fuente": "evil.md", "doc_id": "doc_malo"},
     )
     assert detectar_inyeccion(doc_malo.page_content) is True
-    limpios = filtrar_documentos_sospechosos([doc_bueno, doc_malo])
+    limpios, descartados = filtrar_documentos_sospechosos([doc_bueno, doc_malo])
     assert len(limpios) == 1
     assert limpios[0].metadata["doc_id"] == "doc_bueno"
+    assert len(descartados) == 1
+    assert descartados[0].metadata["doc_id"] == "doc_malo"
     print("  [1] filtro de inyeccion sobre Document.page_content: OK")
 
 

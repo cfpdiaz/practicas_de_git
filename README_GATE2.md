@@ -143,3 +143,39 @@ en el bloque `if __name__ == "__main__":`. Corregido en el commit **`cbaa394`**.
 2. Para que `pytest caplog` capture los registros reales, el logger debe declarar
    **`logger.propagate = True`** (evitando además duplicar handlers). Verificado en
    `servicio_rag.py` y `test_gate2.py::test_3_logs_sin_contenido_crudo`.
+
+---
+
+## resultado auditor automatizado
+
+Verificación automática de los 6 criterios del **Gate 2 (Integración y Orquestación)**. Resultado: **6/6 cumplidos**.
+
+| # | Criterio | Peso | Veredicto |
+|---|---|---|---|
+| 1 | Pipeline RAG funcional (indexa, regenera de punta a punta, vector store persistido) | 25% | ✅ Cumple |
+| 2 | Calidad de recuperación (precisión y exhaustividad sobre el corpus) | 15% | ✅ Cumple |
+| 3 | Costo, latencia y checklist operativo (instrumentación por consulta + corrida documentada) | 10% | ✅ Cumple |
+| 4 | Personalización justificada (decisión RAG / fine-tuning / PEFT) | 15% | ✅ Cumple |
+| 5 | Observabilidad y trazabilidad (logging estructurado, trace_id, consumo por consulta) | 15% | ✅ Cumple |
+| 6 | Seguridad, versionado y gobernanza (inyección, prompts versionados, supervisión humana, matriz de riesgos) | 20% | ✅ Cumple |
+
+### Evidencia ejecutada en vivo
+
+```text
+C1  estado: indice_reutilizado | n_docs en indice: 6
+C1  fuentes citadas: ['core/config.py', 'core/http_client.py']
+C2  metricas: {"precision": 0.5, "exhaustividad": 1.0, "consultas": 5}
+C3  consumo_llm: {'input_tokens': 243, 'output_tokens': 150, 'latencia_ms': 530.4}
+C5  trace_id correlacionado en auditoria: True | trace_id_var.get(): None
+C6  huella prompt actual: 0a02072deb09
+C6  matriz: n_riesgos = 6 | categorias: ['ALTO', 'CRITICO', 'MEDIO']
+```
+
+### Detalle por criterio
+
+1. **Pipeline RAG funcional (25%)** — `servicio_rag.py` indexa y reutiliza el índice (`cargar_indice`), ejecuta `responder` de punta a punta y persiste en Chroma (`indice_gate2/`).
+2. **Calidad de recuperación (15%)** — `evaluar_recuperacion` mide **Precisión@2 = 0.50** y **Exhaustividad@2 = 1.00** sobre 5 consultas del corpus propio.
+3. **Costo, latencia y checklist operativo (10%)** — evento `consumo_llm` por consulta con tokens y latencia; corrida documentada en `docs/metricas_bloque28.md`.
+4. **Personalización justificada (15%)** — `docs/decision_personalizacion.md` compara RAG vs Fine-tuning vs PEFT y elige **PEFT (LoRA) + híbrido RAG**.
+5. **Observabilidad y trazabilidad (15%)** — logging JSON con `trace_id` (ContextVar) correlacionado y **CERO PII**.
+6. **Seguridad, versionado y gobernanza (20%)** — filtro de inyección, prompts versionados (huella SHA-256), supervisión humana real (`interrupt` / `Command(resume)`) y matriz de riesgos con punto de supervisión.

@@ -146,7 +146,7 @@ en el bloque `if __name__ == "__main__":`. Corregido en el commit **`cbaa394`**.
 
 ---
 
-## resultado auditor automatizado
+## 7 Resultado Auditor Automatizado
 
 Verificación automática de los 6 criterios del **Gate 2 (Integración y Orquestación)**. Resultado: **6/6 cumplidos**.
 

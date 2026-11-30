@@ -210,40 +210,82 @@ flowchart TD
 ## 📁 Estructura del Proyecto
 
 ```text
-├── .git/                 # Historial y metadatos de Git
-├── .venv/                # Entorno virtual aislado (ignorado por Git)
-├── .env                  # Variables de entorno locales sensibles (ignorado por Git)
-├── .env.example          # Plantilla de variables de entorno recomendadas
-├── .gitattributes        # Normalización de saltos de línea (LF/CRLF)
-├── .gitignore            # Exclusión de archivos temporales, .env y .venv
-├── claudio_md.jpg        # Imagen de presentación
-├── main.py               # Punto de entrada directo (ejecuta el flujo sin banderas)
-├── app.py                # Punto de entrada (wrapper) y funciones de la rúbrica
-├── core/                 # Núcleo modular de la aplicación
-│   ├── __init__.py       # Exportaciones del paquete
-│   ├── api.py            # armar_peticion, enviar_peticion, extraer_texto, obtener_datos_api
-│   ├── cli.py            # Interfaz de línea de comandos
-│   ├── config.py         # Configuración inmutable (ConfiguracionApp)
-│   ├── http_client.py    # Cliente HTTP y manejo de excepciones
-│   ├── schemas.py        # Contratos JSON y validación
-│   ├── simulation.py     # Modo simulación offline
-│   └── tasks.py          # Catálogo de tareas desde prompts/banco.py
-├── prompts/              # Banco de prompts estructurados y pruebas de consistencia (Gate 1)
-│   ├── __init__.py       # Inicializador del paquete prompts
-│   ├── banco.py          # Definición del banco de prompts (BANCO_DE_PROMPTS)
-│   ├── test_consistencia.py # Ejecutor de iteraciones y validación de contrato JSON
-│   └── registro_resultados.json # Evidencia generada automáticamente (meta 3/3)
-├── docs/                 # Comparación de modelos y ADR de arquitectura
+├── .git/                        # Historial y metadatos de Git
+├── .venv/                       # Entorno virtual aislado (ignorado por Git)
+├── .env                         # Variables de entorno locales sensibles (ignorado por Git)
+├── .env.example                 # Plantilla de variables de entorno recomendadas
+├── .gitattributes               # Normalización de saltos de línea (LF/CRLF)
+├── .gitignore                   # Exclusión de temporales, .env, .venv e indice_gate2/
+├── claudio_md.jpg               # Imagen de presentación
+├── requirements.txt             # Dependencias fijadas del proyecto
+│
+├── app.py                       # Punto de entrada (wrapper) del flujo de consumo
+├── main.py                      # Punto de entrada directo (ejecuta el flujo sin banderas)
+│
+├── core/                        # Núcleo modular de la aplicación (Gate 1)
+│   ├── __init__.py              # Exportaciones del paquete
+│   ├── api.py                   # armar_peticion, enviar_peticion, extraer_texto, obtener_datos_api
+│   ├── cli.py                   # Interfaz de línea de comandos
+│   ├── config.py                # Configuración inmutable (ConfiguracionApp + es_url_confiable)
+│   ├── http_client.py           # Cliente HTTP, reintentos y fallback offline
+│   ├── resiliencia.py           # Backoff exponencial y clasificación de errores
+│   ├── schemas.py               # Contratos JSON y validación
+│   ├── simulation.py            # Modo simulación offline
+│   ├── tasks.py                 # Catálogo de tareas desde prompts/banco.py
+│   ├── seguridad.py             # Aprobación humana y controles de seguridad
+│   ├── trazas.py                # Trazas de decisiones y herramientas
+│   ├── autonomia.py             # Matriz de autonomía del agente
+│   ├── supervision_humana.py    # Grafo de supervisión humana (LangGraph)
+│   └── matriz_riesgos.py        # Matriz de riesgos cuantificada
+│
+├── prompts/                     # Banco de prompts y versionado (Gate 1 + Bloques 31/32)
+│   ├── __init__.py              # Inicializador del paquete prompts
+│   ├── banco.py                 # BANCO_DE_PROMPTS (contrato JSON)
+│   ├── test_consistencia.py     # Prueba de consistencia (3 iteraciones por prompt)
+│   ├── versionado.py            # Versionado SHA-256 + difflib
+│   ├── historial_prompts.json   # Versiones 1.0.0 y 1.1.0 del prompt
+│   └── registro_resultados.json # Evidencia de consistencia (9/9)
+│
+├── rag/                         # Instrumentación RAG (Bloque 28)
+│   ├── __init__.py
+│   └── metricas_rag.py          # Latencia, tokens y costo (JSONL)
+│
+├── docs/                        # Decisiones, métricas y gobernanza
 │   ├── comparacion_y_justificacion_de_seleccion_de_modelo.md
-│   └── decision-arquitectura.md
-├── test_app.py           # Pruebas unitarias del flujo HTTP (6 tests)
-├── test_core.py          # Pruebas unitarias del paquete core (52 tests)
-├── requirements.txt      # Registro congelado de dependencias del proyecto
-├── AUDITORIA_GATE1.md    # Instrucciones de auditoría técnica
-├── informe_ejecucion.md  # Trazas de ejecución y consumo de tokens
+│   ├── decision-arquitectura.md
+│   ├── interpretacion_y_limites.md
+│   ├── tolerancia_fallos.md
+│   ├── limites_autonomia_agente.md
+│   ├── decision_personalizacion.md   # Bloque 30 (PEFT + RAG)
+│   ├── metricas_bloque28.md          # Bloque 28 (latencia/costo)
+│   └── matriz_riesgos.md             # Bloque 32 (punto de supervisión humana)
+│
+├── servicio_rag.py              # Gate 2: servicio RAG unificado (Chroma + LangGraph)
+├── ensayo_gate2.py              # Gate 2: ensayo funcional en vivo
+├── rubrica_gate2.py             # Gate 2: rúbrica ponderada + no compensables
+├── verificar_entorno.py         # Gate 2: verificación de entorno
+├── registro_prompts.py          # Bloque 32: huella SHA-256 + diff
+├── grafo_supervision.py         # Bloque 32: punto de supervisión humana (interrupt)
+├── matriz_riesgos.py            # Bloque 32: matriz de riesgos (raíz)
+│
+├── correr_bloque28.py           # Bloque 28: pipeline RAG instrumentado
+├── correr_bloque32.py           # Bloque 32: ejecutable de la actividad core
+├── leer_registros.py            # Bloque 28: valida y resume el JSONL
+├── registros_latencia_costo.jsonl # Bloque 28: métricas por consulta
+│
+├── test_app.py                  # Pruebas del flujo HTTP
+├── test_core.py                 # Pruebas del paquete core
+├── test_metricas_rag.py         # Pruebas del Bloque 28
+├── test_bloque32.py             # Pruebas del Bloque 32
+├── test_gate2.py                # Pruebas de la rúbrica del Gate 2
+├── test_servicio_rag.py         # Pruebas unitarias del servicio RAG
+│
+├── AUDITORIA_GATE1.md           # Instrucciones de auditoría técnica (Gate 1)
+├── informe_ejecucion.md         # Trazas de ejecución y consumo de tokens
 ├── REPORTE_VERIFICACION_FINAL.md # Informe consolidado de la auditoría
 ├── bibliografia_y_referencias.md # Fuentes y referencias del proyecto
-└── README.md             # Documentación general y registro de instalación
+├── README.md                    # Documentación general
+└── README_GATE2.md              # Documentación del Gate 2 (Integración y Orquestación)
 ```
 
 ---

@@ -197,6 +197,48 @@ flowchart TD
     N --> O["Fin de la Ejecución"]
 ```
 
+### 3. Servicio RAG y Supervisión Humana (Gate 2)
+
+```mermaid
+flowchart TD
+    subgraph Entrada ["Entrada"]
+        Q["pregunta del usuario"]
+    end
+
+    subgraph Indice ["Índice persistente (Gate 2)"]
+        CORPUS["CORPUS (6 Document)"]
+        IDX["indice_gate2/ (Chroma)"]
+    end
+
+    subgraph Pipeline ["servicio_rag.py - responder()"]
+        REC["recuperar k=2 (similarity_search)"]
+        FILTRO["filtrar_documentos_sospechosos (d.page_content)"]
+        GEN["generar determinista + citar fuente"]
+    end
+
+    subgraph Gobernanza ["Seguridad y gobernanza"]
+        INY["detectar_inyeccion (PATRONES_SOSPECHOSOS)"]
+        SUP["grafo_supervision.py (interrupt + Command(resume))"]
+        VER["registro_prompts.py (huella SHA-256)"]
+        MAT["matriz_riesgos.py (punto de supervisión)"]
+    end
+
+    SIN["SIN_CONTEXTO + evento sin_contexto_confiable"]
+    OUT["respuesta + fuentes + auditoría (trace_id)"]
+
+    CORPUS -->|"cargar_indice / actualizar_documento_incremental"| IDX
+    Q --> REC
+    IDX --> REC
+    REC --> FILTRO
+    FILTRO -->|"sin contexto confiable"| SIN
+    FILTRO -->|"documentos limpios"| GEN
+    GEN --> OUT
+    INY --> FILTRO
+    VER --> SUP
+    MAT --> SUP
+    SUP -->|"aprobación humana"| OUT
+```
+
 ---
 
 ## 📋 Requisitos Previos

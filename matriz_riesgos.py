@@ -52,6 +52,7 @@ def esta_en_el_limite(probabilidad: int, impacto: int) -> bool:
 # Riesgos reales de practicas_de_git, apuntando al código construido en el repo.
 mis_riesgos = [
     {
+        "id": "R1",
         "riesgo": "inyeccion indirecta via documentos RAG",
         "probabilidad": 4,
         "impacto": 4,
@@ -62,6 +63,7 @@ mis_riesgos = [
         "punto_de_supervision": "grafo_supervision.py (Bloque 32)",
     },
     {
+        "id": "R2",
         "riesgo": "exfiltracion de la API Key a un host no confiable",
         "probabilidad": 4,
         "impacto": 5,
@@ -69,6 +71,7 @@ mis_riesgos = [
         "punto_de_supervision": "es_url_confiable (core/config.py)",
     },
     {
+        "id": "R3",
         "riesgo": "prompt de sistema sin versionar ni auditar",
         "probabilidad": 3,
         "impacto": 3,
@@ -76,6 +79,7 @@ mis_riesgos = [
         "punto_de_supervision": "registro_prompts.py (Bloque 32)",
     },
     {
+        "id": "R4",
         "riesgo": "respuesta JSON fuera del contrato (claves o enums invalidos)",
         "probabilidad": 3,
         "impacto": 3,
@@ -83,18 +87,21 @@ mis_riesgos = [
         "punto_de_supervision": "validar_respuesta_api (core/schemas.py)",
     },
     {
+        "id": "R5",
         "riesgo": "deriva del modelo sin reevaluacion de consistencia",
         "probabilidad": 2,
         "impacto": 3,
         "mitigacion": "docs/decision_personalizacion.md (Bloque 30) + prompts/test_consistencia.py",
     },
     {
+        "id": "R6",
         "riesgo": "agotamiento de cuota / rate limit (HTTP 429)",
         "probabilidad": 3,
         "impacto": 2,
         "mitigacion": "core/http_client.py + core/resiliencia.py (Bloque 28): reintentos con backoff",
     },
     {
+        "id": "R7",
         "riesgo": "fuga de datos personales (PII) en los logs de auditoria",
         "probabilidad": 3,
         "impacto": 4,
@@ -102,6 +109,7 @@ mis_riesgos = [
         "punto_de_supervision": "test_gate2.py::test_3_logs_sin_contenido_crudo",
     },
     {
+        "id": "R8",
         "riesgo": "respuesta generada sin citar fuente verificable",
         "probabilidad": 2,
         "impacto": 3,
@@ -121,10 +129,12 @@ def _generar_markdown(filas) -> str:
         "Puntaje = probabilidad × impacto (escala 1–5). Categorías: "
         "`CRITICO >= 15`, `ALTO >= 9`, `MEDIO >= 4`, `BAJO < 4`.",
         "",
-        "| Riesgo | P | I | Puntaje | Categoría | Al límite | Mitigación | Punto de supervisión humana |",
-        "|---|---|---|---|---|---|---|---|",
+        "| ID | Riesgo | P | I | Puntaje | Categoría (Severidad) | Al límite | Mitigación | "
+        "Punto de supervisión humana |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for fila in filas:
+        id_riesgo = fila.get("id", "?")
         riesgo = fila["riesgo"]
         p = fila["probabilidad"]
         i = fila["impacto"]
@@ -135,7 +145,7 @@ def _generar_markdown(filas) -> str:
         punto = fila.get("punto_de_supervision")
         punto_txt = punto if (categoria in ("ALTO", "CRITICO") and punto) else "—"
         lineas.append(
-            f"| {riesgo} | {p} | {i} | {puntaje} | {categoria} | {al_limite} "
+            f"| {id_riesgo} | {riesgo} | {p} | {i} | {puntaje} | {categoria} | {al_limite} "
             f"| {mitigacion} | {punto_txt} |"
         )
     lineas.append("")

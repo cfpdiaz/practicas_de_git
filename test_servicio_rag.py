@@ -26,6 +26,7 @@ from servicio_rag import (
     responder,
     trace_id_var,
 )
+from evaluacion_recuperacion import precision_at_k, recall_at_k
 from rubrica_gate2 import PESOS, evaluar_gate, promedio_ponderado
 
 
@@ -184,6 +185,60 @@ class TestMetricasRecuperacion:
         assert 0.0 <= metricas["precision"] <= 1.0
         assert 0.0 <= metricas["exhaustividad"] <= 1.0
         assert metricas["consultas"] >= 3
+
+
+# --------------------------------------------------------------------------- #
+# 5b) evaluacion_recuperacion.py (Precision@k y Recall@k)
+# --------------------------------------------------------------------------- #
+
+class TestEvaluacionRecuperacion:
+    def test_precision_recall_k1(self):
+        assert precision_at_k(1) == pytest.approx(1.0)
+        assert recall_at_k(1) == pytest.approx(1.0)
+
+    def test_precision_recall_k2_y_k3(self):
+        assert 0.0 <= precision_at_k(2) <= 1.0
+        assert 0.0 <= precision_at_k(3) <= 1.0
+        assert recall_at_k(2) == pytest.approx(1.0)
+        assert recall_at_k(3) == pytest.approx(1.0)
+
+    @pytest.mark.parametrize("k_invalido", [0, -1, -5])
+    def test_k_menor_que_uno_lanza_valueerror(self, k_invalido):
+        with pytest.raises(ValueError):
+            precision_at_k(k_invalido)
+        with pytest.raises(ValueError):
+            recall_at_k(k_invalido)
+
+    @pytest.mark.parametrize("k_invalido", [2.5, "2", None, True])
+    def test_k_no_entero_lanza_valueerror(self, k_invalido):
+        with pytest.raises(ValueError):
+            precision_at_k(k_invalido)
+        with pytest.raises(ValueError):
+            recall_at_k(k_invalido)
+
+    def test_k_grande_no_rompe(self):
+        # k mayor que el tamaño del corpus: recall se mantiene y precision cae.
+        assert recall_at_k(100) == pytest.approx(1.0)
+        assert 0.0 <= precision_at_k(100) <= 1.0
+
+    def test_evaluar_recuperacion_estructura_compatible(self, tmp_path, monkeypatch):
+        vectorstore, _ = _crear_indice_tmp(tmp_path, monkeypatch)
+        resultado = evaluar_recuperacion(vectorstore)
+
+        assert resultado["precision"] == pytest.approx(resultado["precision_at_k"])
+        assert resultado["exhaustividad"] == pytest.approx(resultado["recall_at_k"])
+        assert resultado["consultas"] >= 3
+        assert resultado["k"] == 2
+
+    def test_evaluar_recuperacion_indice_vacio(self):
+        class _VectorstoreVacio:
+            def get(self):
+                return {"ids": []}
+
+        resultado = evaluar_recuperacion(_VectorstoreVacio())
+        assert resultado["precision"] == 0.0
+        assert resultado["exhaustividad"] == 0.0
+        assert resultado["consultas"] == 0
 
 
 # --------------------------------------------------------------------------- #

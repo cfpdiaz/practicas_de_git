@@ -1,10 +1,14 @@
 """
 evaluacion_recuperacion.py - Métricas Precision@k y Recall@k del servicio RAG.
 
-Script ejecutable que evalúa la calidad de la recuperación sobre el corpus de
-``practicas_de_git`` (Gate 2). Usa la recuperación léxica TF-IDF-like ya
-implementada en ``servicio_rag.py`` y reporta Precision@k y Recall@k para
-varios valores de ``k``.
+Módulo evaluador de la calidad de recuperación del Gate 2. Calcula ``Precision@k``
+y ``Recall@k`` sobre el corpus propio de ``practicas_de_git`` (recuperación léxica
+TF-IDF-like, reproducible y determinista) y expone:
+
+- ``precision_at_k(k)`` y ``recall_at_k(k)``: métricas explícitas para un ``k``.
+- ``evaluar_recuperacion(vectorstore, k)``: dict con las claves nuevas
+  (``precision_at_k`` / ``recall_at_k``) y las alias compatibles
+  (``precision`` / ``exhaustividad``).
 
 Uso:
     python evaluacion_recuperacion.py
@@ -13,33 +17,66 @@ Uso:
 from __future__ import annotations
 
 import sys
+from typing import Any, Dict
 
-from servicio_rag import (
-    EVALUACIONES,
-    cargar_indice,
-    evaluar_recuperacion,
-    _recuperar_lexico,
-)
+from servicio_rag import EVALUACIONES, _recuperar_lexico, cargar_indice
 
 
-def precision_recall_k(k: int) -> tuple[float, float]:
-    """Calcula Precision@k y Recall@k promediados sobre las consultas de evaluación."""
-    precision_total = 0.0
-    recall_total = 0.0
+def _validar_k(k: Any) -> int:
+    """Valida que ``k`` sea un entero >= 1; en caso contrario lanza ValueError."""
+    if isinstance(k, bool) or not isinstance(k, int) or k < 1:
+        raise ValueError(f"k debe ser un entero >= 1; se recibió {k!r}")
+    return k
 
+
+def precision_at_k(k: int = 2) -> float:
+    """Calcula Precision@k promedio sobre las consultas de evaluación."""
+    k = _validar_k(k)
+    total = 0.0
     for caso in EVALUACIONES:
-        recuperados = _recuperar_lexico(caso["consulta"], k)
-        ids_recuperados = {doc.metadata["doc_id"] for doc in recuperados}
+        ids_recuperados = {doc.metadata["doc_id"] for doc in _recuperar_lexico(caso["consulta"], k)}
         relevantes = caso["relevantes"]
         interseccion = ids_recuperados & relevantes
+        total += len(interseccion) / len(ids_recuperados) if ids_recuperados else 0.0
+    return total / len(EVALUACIONES)
 
-        precision = len(interseccion) / len(ids_recuperados) if ids_recuperados else 0.0
-        recall = len(interseccion) / len(relevantes) if relevantes else 0.0
-        precision_total += precision
-        recall_total += recall
 
-    n = len(EVALUACIONES)
-    return precision_total / n, recall_total / n
+def recall_at_k(k: int = 2) -> float:
+    """Calcula Recall@k (exhaustividad) promedio sobre las consultas de evaluación."""
+    k = _validar_k(k)
+    total = 0.0
+    for caso in EVALUACIONES:
+        ids_recuperados = {doc.metadata["doc_id"] for doc in _recuperar_lexico(caso["consulta"], k)}
+        relevantes = caso["relevantes"]
+        interseccion = ids_recuperados & relevantes
+        total += len(interseccion) / len(relevantes) if relevantes else 0.0
+    return total / len(EVALUACIONES)
+
+
+def evaluar_recuperacion(vectorstore: Any, k: int = 2) -> Dict[str, Any]:
+    """Evalúa la recuperación y devuelve Precision@k y Recall@k (con alias compatibles)."""
+    k = _validar_k(k)
+
+    if not vectorstore.get()["ids"]:
+        return {
+            "precision": 0.0,
+            "precision_at_k": 0.0,
+            "exhaustividad": 0.0,
+            "recall_at_k": 0.0,
+            "consultas": 0,
+            "k": k,
+        }
+
+    precision = round(precision_at_k(k), 4)
+    recall = round(recall_at_k(k), 4)
+    return {
+        "precision": precision,
+        "precision_at_k": precision,
+        "exhaustividad": recall,
+        "recall_at_k": recall,
+        "consultas": len(EVALUACIONES),
+        "k": k,
+    }
 
 
 def main() -> None:
@@ -50,11 +87,10 @@ def main() -> None:
     print("| k | Precision@k | Recall@k |")
     print("|---|-------------|----------|")
     for k in (1, 2, 3):
-        precision, recall = precision_recall_k(k)
-        print(f"| {k} | {precision:.4f} | {recall:.4f} |")
+        print(f"| {k} | {precision_at_k(k):.4f} | {recall_at_k(k):.4f} |")
 
     print()
-    print("Evaluación con evaluar_recuperacion (k=2):", evaluar_recuperacion(vectorstore))
+    print("Resultado agregado (k=2):", evaluar_recuperacion(vectorstore, k=2))
 
 
 if __name__ == "__main__":

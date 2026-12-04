@@ -390,34 +390,14 @@ EVALUACIONES: List[Dict[str, Any]] = [
 
 
 def evaluar_recuperacion(vectorstore: Chroma, k: int = K_RECUPERACION) -> Dict[str, Any]:
-    """Calcula Precisión y Exhaustividad (Recall) sobre el corpus del proyecto.
+    """Calcula Precisión@k y Recall@k delegando en ``evaluacion_recuperacion.py``.
 
-    La recuperación evaluada es léxica (TF-IDF-like), reproducible y determinista,
-    coherente con la recuperación del Bloque 28; ``vectorstore`` se usa para
-    verificar que el índice persistente está poblado.
+    Se mantiene esta firma en ``servicio_rag.py`` para no romper las llamadas
+    existentes; la lógica vive en ``evaluacion_recuperacion.py`` (sin duplicarla).
     """
-    if not vectorstore.get()["ids"]:
-        return {"precision": 0.0, "exhaustividad": 0.0, "consultas": 0}
+    from evaluacion_recuperacion import evaluar_recuperacion as _evaluar_recuperacion
 
-    precision_total = 0.0
-    recall_total = 0.0
-    for caso in EVALUACIONES:
-        recuperados = _recuperar_lexico(caso["consulta"], k)
-        ids_recuperados = {doc.metadata["doc_id"] for doc in recuperados}
-        relevantes = caso["relevantes"]
-        interseccion = ids_recuperados & relevantes
-
-        precision = len(interseccion) / len(ids_recuperados) if ids_recuperados else 0.0
-        recall = len(interseccion) / len(relevantes) if relevantes else 0.0
-        precision_total += precision
-        recall_total += recall
-
-    n = len(EVALUACIONES)
-    return {
-        "precision": round(precision_total / n, 4),
-        "exhaustividad": round(recall_total / n, 4),
-        "consultas": n,
-    }
+    return _evaluar_recuperacion(vectorstore, k)
 
 
 # ---------------------------------------------------------------------------

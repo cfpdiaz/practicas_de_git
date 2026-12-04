@@ -1,55 +1,73 @@
 # Ficha de Diseño Funcional — Asistente de Beneficios Internos
 
-Asistente conversacional (RAG) que resuelve dudas sobre **beneficios internos**
-para **personal nuevo** con perfil **Frontend / Producto** (seguro de salud, días
-libres, teletrabajo, bonos, etc.), respondiendo siempre con **citas a la fuente**
-documental verificada.
+## 1. Problema de negocio
 
----
+El personal nuevo de los equipos de Frontend y Producto no encuentra respuestas claras sobre sus beneficios internos (seguro de salud, días libres, teletrabajo y bonos) durante sus primeras semanas. Hoy esas consultas dependen de escribir a Recursos Humanos y esperar entre cuatro y veinticuatro horas por una respuesta. Se estima que cada persona pierde ocho horas en su primer mes, con una estimación de 12.000 dólares al año para una cohorte de 30 personas de nuevo ingreso. El resultado esperado es reducir a menos de un minuto el tiempo para obtener una respuesta verificable y con fuente.
 
-## 1. Objetivo
+## 2. Requerimientos y alcance (MVP)
 
-Reducir las consultas repetitivas a Recursos Humanos dando respuestas inmediatas,
-verificables y trazables, sin exponer datos personales (PII) en logs ni inventar
-información.
+### Requerimientos funcionales
+- RF-01: Responder consultas sobre seguro de salud, días libres, teletrabajo y bonos.
+- RF-02: Citar la fuente documental verificable de cada respuesta.
+- RF-03: Indicar explícitamente cuándo no hay información verificable, en lugar de inventar una respuesta.
+- RF-04: Aceptar preguntas en lenguaje natural en español.
 
-## 2. Perfil de usuario
+### Requerimientos no funcionales
+- RNF-01: Latencia p95 inferior a 1,5 segundos por consulta; prueba: medir `latencia_ms` con `perf_counter` en 100 consultas.
+- RNF-02: Disponibilidad del 99% en horario laboral; prueba: monitoreo de uptime durante 30 días consecutivos.
+- RNF-03: Cero datos personales (PII) en logs; prueba: `pytest test_gate2.py::test_3_logs_sin_contenido_crudo`.
 
-- Personal de reciente ingreso (onboarding).
-- Perfiles **Frontend** y **Producto**.
-- Preguntas en lenguaje natural, esperando respuesta clara y con fuente.
+### Alcance
 
-## 3. Componentes de arquitectura
+Imprescindible:
+- RF-01
+- RF-02
+- RF-03
+- RF-04
 
-Los nombres de esta sección coinciden 1:1 con las cajas del diagrama
-`docs/diagrama_arquitectura.png`:
+Deseable:
+- Notificaciones proactivas de fechas límite de beneficios.
 
-| Componente | Responsabilidad | Contenedor |
-|---|---|---|
-| `Usuario` | Hace la pregunta y recibe la respuesta con fuentes | Fuera de Docker |
-| `FastAPI` | API de entrada; valida y responde el HTTP | Docker |
-| `Orquestacion` | Coordina recuperación + prompt + respuesta | Docker |
-| `Chroma` | Vector store persistido (base de conocimiento de beneficios) | Docker (volumen persistido) |
-| `Modelo` | LLM externo que genera la respuesta final | Fuera de Docker |
-| `.env` | Variables de entorno; la clave se inyecta **al arrancar** (no va en la imagen) | Host |
+Fuera de alcance:
+- Gestión de nómina y firma de documentos contractuales.
 
-## 4. Flujo de datos
+## 3. Arquitectura de la solución
 
-1. `Usuario` → `FastAPI`: `pregunta`.
-2. `FastAPI` → `Orquestacion`: `consulta`.
-3. `Orquestacion` → `Chroma`: `busqueda`.
-4. `Chroma` → `Orquestacion`: `fragmentos con fuente`.
-5. `Orquestacion` → `Modelo`: `prompt`.
-6. `Modelo` → `Orquestacion`: `respuesta`.
-7. `Orquestacion` → `FastAPI`: `JSON`.
-8. `FastAPI` → `Usuario`: `respuesta y fuentes`.
-9. `.env` → `Docker`: `clave, al arrancar`.
+Diagrama: docs/diagrama_arquitectura.png
 
-## 5. Consideraciones de seguridad y gobernanza
+### Decisiones de arquitectura
 
-- La **clave de API** vive en `.env` y se inyecta al arrancar el contenedor; nunca
-  se embebe en la imagen Docker.
-- `Chroma` usa un **volumen persistido** para no perder el índice entre reinicios.
-- La respuesta cita **la fuente literal** de cada fragmento recuperado.
-- El logging es estructurado y **no registra PII** (solo `pregunta_sha256` y
-  `pregunta_len`).
+| Componente | Decisión |
+|---|---|
+| Modelo | Generación de la respuesta final sobre el prompt armado |
+| Chroma | Vector store persistido (volumen) con la base de conocimiento de beneficios |
+| Orquestacion | Coordina recuperación, prompt y respuesta |
+| FastAPI | API de entrada que expone el servicio y valida el HTTP |
+| Docker | Empaqueta FastAPI + Orquestacion + Chroma; la clave se inyecta desde `.env` al arrancar |
+
+### Flujo de datos
+
+1. Usuario → FastAPI: `pregunta`.
+2. FastAPI → Orquestacion: `consulta`.
+3. Orquestacion → Chroma: `busqueda`.
+4. Chroma → Orquestacion: `fragmentos con fuente`.
+5. Orquestacion → Modelo: `prompt`.
+6. Modelo → Orquestacion: `respuesta`.
+7. Orquestacion → FastAPI: `JSON`.
+8. FastAPI → Usuario: `respuesta y fuentes`.
+9. `.env` → Docker: `clave, al arrancar`.
+
+### Seguridad y gobernanza
+
+- `trace_id` correlacionado en cada evento de auditoría.
+- Sin PII en logs (solo `pregunta_sha256` y `pregunta_len`).
+- La clave de API vive en `.env` y se inyecta al arrancar el contenedor (nunca en la imagen).
+- `Chroma` usa un volumen persistido para no perder el índice entre reinicios.
+
+## 4. Criterios de aceptación
+
+[PENDIENTE: se completa en el Bloque 34]
+
+## 5. Plan de construcción por hitos
+
+[PENDIENTE: se completa en el Bloque 34]

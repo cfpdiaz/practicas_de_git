@@ -29,7 +29,7 @@ Deseable:
 - Notificaciones proactivas de fechas límite de beneficios.
 
 Fuera de alcance:
-- Gestión de nómina y firma de documentos contractuales.
+- Gestión de nómina y firma de documentos contractuales (motivo: requiere sistemas y datos reales de RRHH, fuera del MVP).
 
 ## 3. Arquitectura de la solución
 

@@ -11,6 +11,7 @@ urllib3==2.8.0
 langgraph==1.2.24
 langchain-core==1.8.4
 langchain-chroma==1.2.0
+matplotlib==3.11.2
 
 # Dependencias de desarrollo y pruebas
 pytest==8.4.2

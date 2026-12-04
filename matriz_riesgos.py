@@ -94,6 +94,19 @@ mis_riesgos = [
         "impacto": 2,
         "mitigacion": "core/http_client.py + core/resiliencia.py (Bloque 28): reintentos con backoff",
     },
+    {
+        "riesgo": "fuga de datos personales (PII) en los logs de auditoria",
+        "probabilidad": 3,
+        "impacto": 4,
+        "mitigacion": "servicio_rag.py (evento) registra solo pregunta_sha256 y pregunta_len, nunca el contenido crudo",
+        "punto_de_supervision": "test_gate2.py::test_3_logs_sin_contenido_crudo",
+    },
+    {
+        "riesgo": "respuesta generada sin citar fuente verificable",
+        "probabilidad": 2,
+        "impacto": 3,
+        "mitigacion": "servicio_rag.py (responder) cita [fuente: ...] literal de cada documento recuperado",
+    },
 ]
 
 

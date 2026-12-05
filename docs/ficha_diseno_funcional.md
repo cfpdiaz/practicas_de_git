@@ -66,8 +66,22 @@ Diagrama: docs/diagrama_arquitectura.png
 
 ## 4. Criterios de aceptación
 
-[PENDIENTE: se completa en el Bloque 34]
+- CA-01 (RF-01): una consulta sobre seguro de salud responde con la cobertura en menos de "5" segundos.
+- CA-02 (RF-02): la respuesta incluye al menos una cita con "fuente" verificable no vacía.
+- CA-03 (RF-03): una consulta fuera de la documentación de beneficios devuelve falta de respaldo y "fuentes" vacía.
+- CA-04 (RF-04): una pregunta redactada en "español" produce una respuesta coherente en el mismo idioma.
+- CA-05 (RNF-01): la latencia p95 de 100 consultas es menor a "1,5" segundos.
+- CA-06 (RNF-02): la disponibilidad en horario laboral es igual o mayor a "99" por ciento en 30 días.
+- CA-07 (RNF-03): al procesar una consulta con "test.pii@example.com" ningún log contiene ese correo.
+- CA-08 (RF-03): una entrada vacía o con inyección indirecta responde con "sin contexto confiable" y no ejecuta instrucciones.
 
 ## 5. Plan de construcción por hitos
 
-[PENDIENTE: se completa en el Bloque 34]
+Horas disponibles: 20 h
+Margen de imprevistos: 4 h
+
+- H1 (3 h): construir el corpus de beneficios y el índice persistente en Chroma. Cubre: RF-01. Se comprueba con: CA-01, CA-02.
+- H2 (3 h): implementar la orquestación de recuperación, filtro y armado del prompt. Cubre: RF-02, RF-03. Se comprueba con: CA-02, CA-03.
+- H3 (2 h): exponer el servicio FastAPI con el endpoint de consulta. Cubre: RF-04. Se comprueba con: CA-04.
+- H4 (2 h): empaquetar en Docker con volumen persistido y clave inyectada desde .env. Cubre: RNF-03. Se comprueba con: CA-07.
+- H5 (6 h): pruebas, documentación y ensayo de la defensa. Cubre: RNF-01, RNF-02. Se comprueba con: CA-05, CA-06, CA-08.

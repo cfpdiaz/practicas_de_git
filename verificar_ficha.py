@@ -1,12 +1,12 @@
 """
-verificar_ficha.py - Verificador del Paso 5 del Bloque 33.
+verificar_ficha.py - Verificador de la ficha de diseño funcional (Bloques 33/34).
 
-Valida que ``docs/ficha_diseno_funcional.md`` cumpla la estructura de las 5
-secciones del Bloque 33 y que los nombres de componentes de la Sección 3
-coincidan con las cajas de ``docs/diagrama_arquitectura.png`` (generadas por
-``generar_diagrama.py``).
+Valida las secciones 1 a 3 y la alineación 1:1 con las cajas del diagrama, y
+expone las exportaciones que consumen los scripts del Bloque 34:
 
-Sale con código 0 si todo está OK, o 1 si detecta algún problema.
+- ``RUTA``: ruta relativa de la ficha.
+- ``leer_secciones(texto)``: devuelve ``{num: (titulo, cuerpo)}``.
+- ``verificar(texto)``: devuelve ``(errores, avisos)`` para las secciones 1 a 3.
 """
 
 from __future__ import annotations
@@ -17,7 +17,8 @@ import unicodedata
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent
-FICHA = RAIZ / "docs" / "ficha_diseno_funcional.md"
+RUTA = "docs/ficha_diseno_funcional.md"
+FICHA = RAIZ / RUTA
 DIAGRAMA = RAIZ / "docs" / "diagrama_arquitectura.png"
 GENERADOR = RAIZ / "generar_diagrama.py"
 
@@ -31,8 +32,6 @@ ENCABEZADOS = [
 
 PALABRAS_PROHIBIDAS_SECCION1 = ["chatbot", "rag", "modelo", "llm", "inteligencia artificial"]
 
-PENDIENTE = "[PENDIENTE: se completa en el Bloque 34]"
-
 
 def _normalizar(texto: str) -> str:
     """Minúsculas y sin acentos, para comparaciones tolerantes."""
@@ -41,20 +40,27 @@ def _normalizar(texto: str) -> str:
     return texto.lower()
 
 
-def _secciones(contenido: str) -> dict[int, str]:
-    """Devuelve {n: texto_de_la_seccion} separando por encabezados '## N.'."""
-    lineas = contenido.splitlines()
-    indices: dict[int, int] = {}
-    for i, linea in enumerate(lineas):
-        m = re.match(r"^## (\d)\.", linea)
-        if m:
-            indices[int(m.group(1))] = i
+def leer_secciones(texto: str) -> dict[int, tuple[str, str]]:
+    """Devuelve ``{num: (titulo, cuerpo)}`` por cada encabezado ``## N. ...``."""
+    secciones: dict[int, tuple[str, str]] = {}
+    actual: int | None = None
+    titulo = ""
+    cuerpo: list[str] = []
 
-    secciones: dict[int, str] = {}
-    for n in sorted(indices):
-        inicio = indices[n] + 1
-        fin = indices.get(n + 1, len(lineas))
-        secciones[n] = "\n".join(lineas[inicio:fin])
+    for linea in texto.splitlines():
+        m = re.match(r"^## (\d+)\.\s*(.*)$", linea)
+        if m:
+            if actual is not None:
+                secciones[actual] = (titulo, "\n".join(cuerpo))
+            actual = int(m.group(1))
+            titulo = m.group(2).strip()
+            cuerpo = []
+        else:
+            if actual is not None:
+                cuerpo.append(linea)
+
+    if actual is not None:
+        secciones[actual] = (titulo, "\n".join(cuerpo))
     return secciones
 
 
@@ -66,12 +72,6 @@ def _cajas_diagrama() -> list[str]:
     return re.findall(
         r'_caja\(ax,\s*[^,]+,\s*[^,]+,\s*[^,]+,\s*[^,]+,\s*"([^"]+)"', codigo
     )
-
-
-def _contar_rf_rnf(seccion2: str) -> tuple[list[str], list[str]]:
-    rfs = re.findall(r"RF-\d+", seccion2)
-    rnfs = re.findall(r"RNF-\d+", seccion2)
-    return rfs, rnfs
 
 
 def _rnf_con_numero(seccion2: str) -> bool:
@@ -88,28 +88,23 @@ def _imprescindibles(seccion2: str) -> list[str]:
     return re.findall(r"^\s*-\s*(.+)$", m.group(1), re.MULTILINE)
 
 
-def main() -> int:
+def verificar(texto: str) -> tuple[list[str], list[str]]:
+    """Valida las secciones 1 a 3. Devuelve ``(errores, avisos)``.
+
+    No marca error por las secciones 4 y 5: si ya fueron completadas (sin
+    ``[PENDIENTE``), simplemente no se evalúan aquí.
+    """
     errores: list[str] = []
+    avisos: list[str] = []
 
-    if not FICHA.exists():
-        print(f"ERROR: no existe {FICHA}")
-        return 1
-
-    contenido = FICHA.read_text(encoding="utf-8")
-
-    # 1) Diagrama presente
-    if not DIAGRAMA.exists():
-        errores.append("Falta docs/diagrama_arquitectura.png")
-
-    # 2) Las 5 secciones
     for encabezado in ENCABEZADOS:
-        if encabezado not in contenido:
+        if encabezado not in texto:
             errores.append(f"Falta el encabezado: {encabezado}")
 
-    secciones = _secciones(contenido)
+    secciones = leer_secciones(texto)
 
-    # 3) Sección 1: problema de negocio
-    sec1 = secciones.get(1, "")
+    # --- Sección 1: problema de negocio -------------------------------------
+    sec1 = secciones.get(1, ("", ""))[1]
     if sec1:
         norm1 = _normalizar(sec1)
         if "estimacion" not in norm1:
@@ -120,8 +115,8 @@ def main() -> int:
     else:
         errores.append("Sección 1: no encontrada")
 
-    # 4) Sección 2: requerimientos y alcance
-    sec2 = secciones.get(2, "")
+    # --- Sección 2: requerimientos y alcance ---------------------------------
+    sec2 = secciones.get(2, ("", ""))[1]
     if sec2:
         if "### Requerimientos funcionales" not in sec2:
             errores.append("Sección 2: falta '### Requerimientos funcionales'")
@@ -130,7 +125,8 @@ def main() -> int:
         if "### Alcance" not in sec2:
             errores.append("Sección 2: falta '### Alcance'")
 
-        rfs, rnfs = _contar_rf_rnf(sec2)
+        rfs = re.findall(r"RF-\d{2}", sec2)
+        rnfs = re.findall(r"RNF-\d{2}", sec2)
         if len(rfs) < 3:
             errores.append(f"Sección 2: se requieren al menos 3 RF (encontrados {len(rfs)})")
         if len(rnfs) < 2:
@@ -148,39 +144,43 @@ def main() -> int:
     else:
         errores.append("Sección 2: no encontrada")
 
-    # 5) Sección 3: arquitectura + alineación con las cajas del diagrama
-    sec3 = secciones.get(3, "")
+    # --- Sección 3: arquitectura --------------------------------------------
+    sec3 = secciones.get(3, ("", ""))[1]
     if sec3:
         if "Diagrama: docs/diagrama_arquitectura.png" not in sec3:
             errores.append("Sección 3: falta 'Diagrama: docs/diagrama_arquitectura.png'")
 
         norm3 = _normalizar(sec3)
-        decisiones = ["Modelo", "Chroma", "Orquestacion", "FastAPI", "Docker"]
-        for decision in decisiones:
+        for decision in ("Modelo", "Chroma", "Orquestacion", "FastAPI", "Docker"):
             if _normalizar(decision) not in norm3:
                 errores.append(f"Sección 3: falta la decisión '{decision}'")
 
-        cajas = _cajas_diagrama()
-        for caja in cajas:
+        for caja in _cajas_diagrama():
             if _normalizar(caja) not in norm3:
-                errores.append(
-                    f"Sección 3: la caja '{caja}' del diagrama no aparece en el texto"
-                )
+                errores.append(f"Sección 3: la caja '{caja}' del diagrama no aparece en el texto")
     else:
         errores.append("Sección 3: no encontrada")
 
-    # 6) Secciones 4 y 5: pendientes del Bloque 34
-    for n in (4, 5):
-        sec = secciones.get(n, "")
-        if sec and PENDIENTE not in sec:
-            errores.append(f"Sección {n}: falta '{PENDIENTE}'")
-        if n in (4, 5) and not sec:
-            errores.append(f"Sección {n}: no encontrada")
+    return errores, avisos
+
+
+def main() -> int:
+    if not FICHA.exists():
+        print(f"ERROR: no existe {FICHA}")
+        return 1
+
+    texto = FICHA.read_text(encoding="utf-8")
+    errores, avisos = verificar(texto)
+
+    if not DIAGRAMA.exists():
+        errores.append("Falta docs/diagrama_arquitectura.png")
 
     if errores:
         print("verificar_ficha.py: ERRORES detectados:")
         for error in errores:
             print(f"  - {error}")
+        for aviso in avisos:
+            print(f"  [aviso] {aviso}")
         return 1
 
     print("verificar_ficha.py: OK — la ficha cumple la estructura del Bloque 33.")

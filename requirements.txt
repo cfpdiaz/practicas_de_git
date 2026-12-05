@@ -13,6 +13,13 @@ langchain-core==1.8.4
 langchain-chroma==1.2.0
 matplotlib==3.11.2
 
+# API (Bloque 35)
+fastapi==0.165.1
+uvicorn==0.55.0
+pydantic==2.14.4
+httpx==0.28.1
+httpx2==2.16.2
+
 # Dependencias de desarrollo y pruebas
 pytest==8.4.2
 pytest-cov==7.1.0

@@ -9,16 +9,18 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 
-from servicio import esquemas, logica
+from servicio import errores, esquemas, logica
 
 app = FastAPI(
     title="Asistente de Beneficios Internos",
-    version="0.1.0",
+    version="0.2.0",
     description=(
         "API que responde consultas de beneficios internos (seguro de salud, "
         "días libres, teletrabajo y bonos) citando fuentes verificables."
     ),
 )
+
+errores.registrar(app)
 
 
 @app.get("/salud", tags=["sistema"], summary="Verifica que el servicio responde")
@@ -32,6 +34,7 @@ def salud() -> dict:
     response_model=esquemas.Respuesta,
     tags=["consultas"],
     summary="Responde una consulta de beneficios internos",
+    responses={422: {"model": esquemas.ErrorRespuesta, "description": "Entrada invalida."}},
 )
 def consultas(consulta: esquemas.Consulta) -> esquemas.Respuesta:
     """Resuelve la pregunta de beneficios y devuelve la respuesta con sus fuentes."""

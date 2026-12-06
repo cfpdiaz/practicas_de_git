@@ -726,3 +726,43 @@ Genera un informe de auditoría detallado en formato Markdown (`REPORTE_VERIFICA
 ```
 
 </details>
+
+---
+
+## 🐳 Composición de servicios (Docker Compose)
+
+### Variables de entorno
+
+Copia la plantilla y completa los valores (el archivo `.env` **nunca** se sube al
+repositorio):
+
+```bash
+cp .env.example .env            # Linux / macOS
+# Copy-Item .env.example .env   # Windows PowerShell
+```
+
+| Variable | Significado |
+|---|---|
+| `GEMINI_API_KEY` | Clave de la API de Gemini. Vacía, el servicio arranca igual y `/salud` informa `"sin clave"`. |
+| `ENTORNO` | Entorno de ejecución: `desarrollo` o `produccion` (por defecto `desarrollo`). |
+
+### Arranque
+
+```bash
+docker compose up -d --build
+```
+
+### Direcciones de los servicios
+
+| Servicio | URL |
+|---|---|
+| API de consultas | http://127.0.0.1:8000 |
+| Interfaz web | http://127.0.0.1:8080 |
+
+### Verificación y apagado
+
+```bash
+python verificar_stack.py      # 7 comprobaciones del stack (api + interfaz)
+python buscar_secretos.py      # 5 comprobaciones de secretos (archivos e imagen)
+docker compose down            # apaga y elimina los contenedores
+```

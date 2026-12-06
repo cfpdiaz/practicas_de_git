@@ -1,28 +1,5 @@
-# Dependencias del proyecto
-# Para instalar las dependencias: pip install -r requirements.txt
-# Para exportar nuevas dependencias: pip freeze > requirements.txt
-
-certifi==2026.10.19
-charset-normalizer==3.5.2
-idna==3.20
-python-dotenv==1.2.4
-requests==2.34.2
-urllib3==2.8.0
-langgraph==1.2.24
-langchain-core==1.8.4
-langchain-chroma==1.2.0
-matplotlib==3.11.2
-
-# API (Bloque 35)
+# Dependencias de ejecución del servicio (Bloque 35/37)
+# Solo lo que `servicio/` necesita para correr en el contenedor.
 fastapi==0.165.1
 uvicorn==0.55.0
 pydantic==2.14.4
-httpx==0.28.1
-httpx2==2.16.2
-
-# Dependencias de desarrollo y pruebas
-pytest==8.4.2
-pytest-cov==7.1.0
-
-# Herramientas de calidad (linting)
-flake8==7.4.1

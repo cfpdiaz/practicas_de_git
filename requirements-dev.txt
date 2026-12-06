@@ -1,0 +1,19 @@
+# Dependencias de desarrollo, pruebas y del pipeline RAG (no del servicio).
+-r requirements.txt
+
+# Pruebas y clientes HTTP
+httpx==0.28.1
+httpx2==2.16.2
+pytest==8.4.2
+pytest-cov==7.1.0
+
+# Calidad (linting)
+flake8==7.4.1
+
+# Pipeline RAG (Bloques 25-32) y otros módulos del repo
+langgraph==1.2.24
+langchain-core==1.8.4
+langchain-chroma==1.2.0
+requests==2.34.2
+python-dotenv==1.2.4
+matplotlib==3.11.2

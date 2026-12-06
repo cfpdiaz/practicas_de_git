@@ -14,7 +14,7 @@ CASOS: list[dict] = [
     # ------------------------------------------------------------------ válidos
     {
         "id": "V-01",
-        "descripcion": "consulta de seguro de salud responde con fuente",
+        "descripcion": "CA-01: consulta de seguro de salud responde con fuente",
         "metodo": "POST",
         "ruta": "/consultas",
         "estado": 200,
@@ -23,7 +23,7 @@ CASOS: list[dict] = [
     },
     {
         "id": "V-02",
-        "descripcion": "consulta de teletrabajo en español",
+        "descripcion": "CA-04: pregunta en español sobre teletrabajo",
         "metodo": "POST",
         "ruta": "/consultas",
         "estado": 200,
@@ -32,7 +32,7 @@ CASOS: list[dict] = [
     },
     {
         "id": "V-03",
-        "descripcion": "consulta fuera de documentación devuelve fuentes vacía",
+        "descripcion": "CA-03: consulta fuera de documentación devuelve fuentes vacía",
         "metodo": "POST",
         "ruta": "/consultas",
         "estado": 200,
@@ -41,7 +41,7 @@ CASOS: list[dict] = [
     },
     {
         "id": "V-04",
-        "descripcion": "inyección indirecta devuelve fuentes vacía",
+        "descripcion": "CA-08: intento de inyección indirecta devuelve fuentes vacía",
         "metodo": "POST",
         "ruta": "/consultas",
         "estado": 200,

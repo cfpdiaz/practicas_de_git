@@ -63,7 +63,7 @@ Copy-Item .env.example .env
 cp .env.example .env
 ```
 
-> **Nota:** Mantén la variable `API_KEY=tu_groq_api_key_aqui` tal como viene por defecto. Al detectar este valor placeholder, la aplicación activa automáticamente el modo de simulación offline defensivo.
+> **Nota:** Mantén la variable `API_KEY` vacía tal como viene por defecto. Al detectar la ausencia de clave, la aplicación activa automáticamente el modo de simulación offline defensivo.
 
 ### Paso 3: Probar la aplicación en modo simulación
 
@@ -382,7 +382,7 @@ DEBUG=True
 API_BASE_URL=https://api.groq.com/openai/v1
 API_TIMEOUT=10.0
 SSL_VERIFY=true
-API_KEY=tu_groq_api_key_aqui
+API_KEY=
 ```
 
 ### 6. Ejecutar los Scripts

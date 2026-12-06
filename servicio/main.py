@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 
-from servicio import errores, esquemas, logica
+from servicio import config, errores, esquemas, logica
 
 app = FastAPI(
     title="Asistente de Beneficios Internos",
@@ -25,8 +25,12 @@ errores.registrar(app)
 
 @app.get("/salud", tags=["sistema"], summary="Verifica que el servicio responde")
 def salud() -> dict:
-    """Estado de salud del servicio."""
-    return {"estado": "ok"}
+    """Estado de salud, entorno y estado de configuración del modelo."""
+    return {
+        "estado": "ok",
+        "entorno": config.entorno(),
+        "modelo": "configurado" if config.modelo_configurado() else "sin clave",
+    }
 
 
 @app.post(

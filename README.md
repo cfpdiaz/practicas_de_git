@@ -729,9 +729,13 @@ Genera un informe de auditoría detallado en formato Markdown (`REPORTE_VERIFICA
 
 ---
 
-## 🐳 Composición de servicios (Docker Compose)
+## Requisitos
 
-### Variables de entorno
+- Docker (Docker Desktop) con el motor activo (`docker ps` responde).
+- Python 3.11+ y el entorno virtual `.venv` para ejecutar los verificadores.
+- Las dependencias de desarrollo instaladas con `pip install -r requirements-dev.txt`.
+
+## Configuración
 
 Copia la plantilla y completa los valores (el archivo `.env` **nunca** se sube al
 repositorio):
@@ -746,23 +750,37 @@ cp .env.example .env            # Linux / macOS
 | `GEMINI_API_KEY` | Clave de la API de Gemini. Vacía, el servicio arranca igual y `/salud` informa `"sin clave"`. |
 | `ENTORNO` | Entorno de ejecución: `desarrollo` o `produccion` (por defecto `desarrollo`). |
 
-### Arranque
+## Cómo arrancar
 
 ```bash
 docker compose up -d --build
 ```
 
-### Direcciones de los servicios
+Direcciones publicadas:
 
-| Servicio | URL |
-|---|---|
-| API de consultas | http://127.0.0.1:8000 |
-| Interfaz web | http://127.0.0.1:8080 |
+- API (documentación interactiva): http://127.0.0.1:8000/docs
+- Interfaz web: http://127.0.0.1:8080
 
-### Verificación y apagado
+## Cómo comprobar que funciona
 
 ```bash
 python verificar_stack.py      # 7 comprobaciones del stack (api + interfaz)
 python buscar_secretos.py      # 5 comprobaciones de secretos (archivos e imagen)
+python verificar_entrega.py    # 7 comprobaciones de la entrega final
+```
+
+## Cómo detener
+
+```bash
 docker compose down            # apaga y elimina los contenedores
 ```
+
+## Problemas frecuentes
+
+- **Los puertos 8000 u 8080 ya están ocupados:** detén el proceso que los usa o cambia `ports` en `compose.yaml`.
+- **`No se pudo contactar a la API` (502):** el contenedor `api` está detenido; ejecuta `docker compose up -d api`.
+- **`/salud` responde `"sin clave"`:** `GEMINI_API_KEY` está vacía; el servicio arranca igual en modo local.
+
+## Verificación cruzada
+
+El registro de la verificación cruzada está en `docs/verificacion_cruzada.md`.

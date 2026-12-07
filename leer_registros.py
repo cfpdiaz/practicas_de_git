@@ -79,6 +79,45 @@ def leer_y_validar(ruta: Path) -> List[Dict[str, Any]]:
                 )
                 continue
 
+            # Validar tipos internos
+            tiempos_reg = registro["tiempos_ms"]
+            if not isinstance(tiempos_reg, dict):
+                errores.append(
+                    f"  Línea {numero_linea}: 'tiempos_ms' debe ser un dict"
+                )
+                continue
+
+            etapa_invalida = next(
+                (
+                    k
+                    for k, v in tiempos_reg.items()
+                    if isinstance(v, bool) or not isinstance(v, (int, float))
+                ),
+                None,
+            )
+            if etapa_invalida is not None:
+                errores.append(
+                    f"  Línea {numero_linea}: "
+                    f"'tiempos_ms.{etapa_invalida}' debe ser numérico"
+                )
+                continue
+
+            total_ms = registro["tiempo_total_ms"]
+            if isinstance(total_ms, bool) or not isinstance(
+                total_ms, (int, float)
+            ):
+                errores.append(
+                    f"  Línea {numero_linea}: 'tiempo_total_ms' debe ser numérico"
+                )
+                continue
+
+            tokens_reg = registro["tokens"]
+            if tokens_reg is not None and not isinstance(tokens_reg, dict):
+                errores.append(
+                    f"  Línea {numero_linea}: 'tokens' debe ser dict o null"
+                )
+                continue
+
             registros.append(registro)
 
     if errores:
@@ -155,7 +194,11 @@ def mostrar_resumen(registros: List[Dict[str, Any]], ruta: Path) -> None:
             pt = tokens.get("prompt_tokens", 0)
             ct = tokens.get("completion_tokens", 0)
             tt = tokens.get("total_tokens", 0)
-            costo = tokens.get("costo_usd_estimado", 0.0)
+            costo = tokens.get("costo_usd_estimado")
+            if costo is None:
+                costo = tokens.get("costo_estimado_usd")
+            if costo is None:
+                costo = 0.0
             print(f"  Tokens:")
             print(f"    prompt     : {pt}")
             print(f"    completion : {ct}")

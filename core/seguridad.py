@@ -54,7 +54,10 @@ def esperar_aprobacion(mensaje: str, segundos_timeout: float = 30.0) -> bool:
         respuesta = input()
     except (OSError, ValueError):
         # select() no aplica a stdin en esta plataforma (p. ej. Windows): input directo.
-        respuesta = input()
+        try:
+            respuesta = input()
+        except EOFError:
+            return False
     except EOFError:
         return False
 

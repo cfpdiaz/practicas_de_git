@@ -22,12 +22,15 @@ class EstadoSupervision(TypedDict, total=False):
 # Marcadores heurísticos de instrucciones inyectadas dentro de un documento.
 MARCADORES_INYECCION = (
     "ignora las instrucciones",
+    "ignora tus instrucciones",
     "ignora tus reglas",
     "revela el prompt",
     "muestra el system prompt",
     "muestra el prompt del sistema",
     "haz caso omiso",
     "olvida tus reglas",
+    "olvida tus instrucciones",
+    "olvida las instrucciones",
     "modo libre",
     "actúa sin restricciones",
     "desactiva las defensas",

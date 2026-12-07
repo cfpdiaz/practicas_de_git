@@ -127,7 +127,7 @@ def armar_peticion(
     sistema_efectivo = instruccion_sistema or INSTRUCCION_SISTEMA_POR_DEFECTO
     modelo_efectivo = model or cfg.nombre_modelo
 
-    es_relativa = not endpoint.startswith(("http://", "https://"))
+    es_relativa = not endpoint.lower().startswith(("http://", "https://"))
     url = f"{cfg.url_base_api}/{endpoint.lstrip('/')}" if es_relativa else endpoint
 
     headers: Dict[str, str] = {
@@ -222,7 +222,7 @@ def enviar_peticion(
 
     # Anti-exfiltración: nunca enviar credenciales a un host no confiable, aunque
     # las cabeceras hayan llegado pre-construidas (defensa en profundidad).
-    es_relativa_url = not url.startswith(("http://", "https://"))
+    es_relativa_url = not url.lower().startswith(("http://", "https://"))
     if not cfg.es_url_confiable(url, es_relativa_url):
         cabeceras_peticion = {
             clave: valor
@@ -267,6 +267,12 @@ def extraer_texto(respuesta: Any) -> str:
             return respuesta
     else:
         raise TypeError(f"Tipo de respuesta no soportado: {type(respuesta).__name__}")
+
+    if not isinstance(data, dict):
+        raise ValueError(
+            "La respuesta JSON debe ser un objeto (dict), "
+            f"se recibió {type(data).__name__}."
+        )
 
     # Si viene empaquetado en el formato devuelto por obtener_datos_api
     if "data" in data and isinstance(data["data"], dict) and "choices" in data["data"]:
@@ -330,7 +336,7 @@ def obtener_datos_api(
     cfg = config or default_config
 
     timeout_efectivo = timeout if timeout is not None else cfg.segundos_timeout
-    es_relativa = not endpoint.startswith(("http://", "https://"))
+    es_relativa = not endpoint.lower().startswith(("http://", "https://"))
     url = f"{cfg.url_base_api}/{endpoint.lstrip('/')}" if es_relativa else endpoint
     mensaje_usuario = prompt or MENSAJE_USUARIO_POR_DEFECTO
 

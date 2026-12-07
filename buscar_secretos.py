@@ -7,6 +7,7 @@ Realiza 5 comprobaciones (SEC-1 a SEC-5) y termina con ``sys.exit(0)`` si cumple
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -42,14 +43,15 @@ def _es_binario(ruta: Path) -> bool:
 
 def archivos():
     """Recorre los archivos de texto del repositorio, ignorando lo sensible."""
-    for ruta in Path(".").rglob("*"):
-        if not ruta.is_file():
-            continue
-        if any(parte in IGNORADOS for parte in ruta.parts):
-            continue
-        if _es_binario(ruta):
-            continue
-        yield ruta
+    for raiz, dirnames, filenames in os.walk("."):
+        dirnames[:] = [d for d in dirnames if d not in IGNORADOS]
+        for nombre in filenames:
+            if nombre in IGNORADOS:
+                continue
+            ruta = Path(raiz) / nombre
+            if _es_binario(ruta):
+                continue
+            yield ruta
 
 
 def sec1_archivos() -> tuple[bool, str]:

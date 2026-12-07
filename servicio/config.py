@@ -21,12 +21,12 @@ def entorno() -> str:
 
 def modelo_configurado() -> bool:
     """Devuelve True si hay una clave de modelo configurada."""
-    return bool(os.environ.get("GEMINI_API_KEY"))
+    return bool(os.environ.get("GEMINI_API_KEY", "").strip())
 
 
 def clave_modelo() -> str:
     """Devuelve la clave del modelo; lanza si falta o está vacía."""
-    clave = os.environ.get("GEMINI_API_KEY")
+    clave = os.environ.get("GEMINI_API_KEY", "").strip()
     if not clave:
         raise ConfiguracionIncompleta("Falta la variable de entorno GEMINI_API_KEY.")
     return clave

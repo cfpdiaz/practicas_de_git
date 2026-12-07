@@ -6,6 +6,7 @@ Frontal mínimo que reenvía las preguntas a la API de consultas (``API_URL``).
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import urllib.error
@@ -32,7 +33,7 @@ PAGINA = """<!doctype html>
   <script>
     function preguntar() {
       const q = document.getElementById("q").value;
-      fetch("/preguntar?texto=" + q)
+      fetch("/preguntar?texto=" + encodeURIComponent(q))
         .then((resp) => resp.json())
         .then((datos) => {
           document.getElementById("r").textContent = JSON.stringify(datos, null, 2);
@@ -69,15 +70,18 @@ def preguntar(texto: str = "") -> JSONResponse:
 
     try:
         with urllib.request.urlopen(peticion, timeout=5) as respuesta:
-            return JSONResponse(content=json.loads(respuesta.read().decode("utf-8")))
+            cuerpo_ok = respuesta.read().decode("utf-8", errors="replace")
+            return JSONResponse(content=json.loads(cuerpo_ok))
     except urllib.error.HTTPError as exc:
-        cuerpo = exc.read().decode("utf-8")
+        cuerpo = exc.read().decode("utf-8", errors="replace")
         try:
             detalle = json.loads(cuerpo)
         except json.JSONDecodeError:
             detalle = {"codigo": "error", "mensaje": cuerpo}
+        if not isinstance(detalle, dict):
+            detalle = {"codigo": "error", "mensaje": cuerpo}
         return JSONResponse(status_code=exc.code, content=detalle)
-    except OSError:
+    except (OSError, http.client.HTTPException, json.JSONDecodeError):
         return JSONResponse(
             status_code=502,
             content={

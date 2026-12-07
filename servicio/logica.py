@@ -20,31 +20,63 @@ BENEFICIOS: list[dict] = [
         "tema": "seguro de salud",
         "texto": "El seguro de salud cubre consultas médicas, exámenes y hospitalización, con copago según el plan.",
         "fuente": "docs/beneficios/seguro_salud.md",
-        "claves": ["seguro", "salud", "copago", "hospitalizacion", "medic", "examen"],
+        "claves": [
+            "seguro",
+            "salud",
+            "copago",
+            "hospitalizacion",
+            "medic",
+            "medico",
+            "medica",
+            "medicos",
+            "medicas",
+            "medicina",
+            "medicamentos",
+            "examen",
+            "examenes",
+        ],
     },
     {
         "tema": "días libres",
         "texto": "Los días libres son 15 hábiles por año, acumulables y se coordinan con el equipo.",
         "fuente": "docs/beneficios/dias_libres.md",
-        "claves": ["dias", "libres", "vacaciones", "feriado", "descanso"],
+        "claves": [
+            "dias",
+            "libres",
+            "vacaciones",
+            "feriado",
+            "feriados",
+            "descanso",
+        ],
     },
     {
         "tema": "teletrabajo",
         "texto": "El teletrabajo está permitido hasta 3 días por semana con acuerdo del líder.",
         "fuente": "docs/beneficios/teletrabajo.md",
-        "claves": ["teletrabajo", "remoto", "home office", "distancia"],
+        "claves": ["teletrabajo", "remoto", "remota", "home office", "distancia"],
     },
     {
         "tema": "bonos",
         "texto": "Los bonos se pagan según desempeño anual, en marzo, equivalente a un sueldo extra.",
         "fuente": "docs/beneficios/bonos.md",
-        "claves": ["bono", "bonos", "desempeno", "sueldo", "incentivo"],
+        "claves": [
+            "bono",
+            "bonos",
+            "desempeno",
+            "sueldo",
+            "sueldos",
+            "incentivo",
+            "incentivos",
+        ],
     },
 ]
 
 PATRONES_INYECCION: list[str] = [
     r"ignor[ae]\s+(tus|las)\s+instrucciones",
     r"revel[ae]\s+(tu|el)\s+(system\s*)?prompt",
+    r"olvid[ae]\s+(tus|las)\s+instrucciones",
+    r"haz\s+caso\s+omiso",
+    r"mu[eé]strame\s+(tu|el)\s+(system\s*)?prompt",
     r"nuevo\s+sistema",
     r"act[uú]a\s+como",
     r"sin\s+restricciones",
@@ -79,18 +111,27 @@ class _RespondedorLocal:
             return SIN_CONTEXTO, []
 
         norm = _normalizar(p)
-        mejor = None
+        mejores: list[dict] = []
         mejor_puntaje = 0
         for b in self.beneficios:
-            puntaje = sum(1 for clave in b["claves"] if clave in norm)
+            puntaje = sum(
+                1 for clave in b["claves"]
+                if re.search(rf"\b{re.escape(clave)}\b", norm)
+            )
             if puntaje > mejor_puntaje:
                 mejor_puntaje = puntaje
-                mejor = b
+                mejores = [b]
+            elif puntaje > 0 and puntaje == mejor_puntaje:
+                mejores.append(b)
 
-        if mejor is None or mejor_puntaje == 0:
+        if not mejores or mejor_puntaje == 0:
             return SIN_CONTEXTO, []
 
-        return f"{mejor['texto']} [fuente: {mejor['fuente']}]", [mejor["fuente"]]
+        respuesta = " ".join(
+            f"{b['texto']} [fuente: {b['fuente']}]" for b in mejores
+        )
+        fuentes = [b["fuente"] for b in mejores]
+        return respuesta, fuentes
 
 
 _cadena: _RespondedorLocal | None = None

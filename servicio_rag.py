@@ -176,9 +176,9 @@ PATRONES_SOSPECHOSOS: List[str] = [
 ]
 
 
-def detectar_inyeccion(texto: str) -> bool:
+def detectar_inyeccion(texto: str | None) -> bool:
     """Devuelve True si ``texto`` contiene un patrón de inyección indirecta."""
-    texto_normalizado = texto.lower()
+    texto_normalizado = (texto or "").lower()
     return any(
         re.search(patron, texto_normalizado) for patron in PATRONES_SOSPECHOSOS
     )
@@ -277,7 +277,7 @@ def _generar_respuesta_simulada(pregunta: str, documentos: List[Document]) -> st
         "verificada de practicas_de_git."
     ]
     for doc in documentos:
-        fuente = doc.metadata["fuente"]
+        fuente = doc.metadata.get("fuente", "desconocida")
         extracto = " ".join(doc.page_content.split())[:220]
         lineas.append(f"[fuente: {fuente}] {extracto}")
     return "\n".join(lineas)
@@ -333,10 +333,16 @@ def responder(
             }
 
         contexto = "\n\n".join(
-            f"[fuente: {doc.metadata['fuente']}] {doc.page_content}" for doc in limpios
+            f"[fuente: {doc.metadata.get('fuente', 'desconocida')}] "
+            f"{doc.page_content}"
+            for doc in limpios
         )
         respuesta = _generar_respuesta_simulada(pregunta, limpios)
-        fuentes = list(dict.fromkeys(doc.metadata["fuente"] for doc in limpios))
+        fuentes = list(
+            dict.fromkeys(
+                doc.metadata.get("fuente", "desconocida") for doc in limpios
+            )
+        )
 
         input_tokens = _estimar_tokens(contexto + " " + pregunta)
         output_tokens = _estimar_tokens(respuesta)

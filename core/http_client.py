@@ -73,7 +73,7 @@ class ClienteHttp:
         """
         timeout_efectivo = timeout if timeout is not None else self.config.segundos_timeout
         verificacion_efectiva = verificar_ssl if verificar_ssl is not None else self.config.verificar_ssl
-        es_relativa = not endpoint.startswith(("http://", "https://"))
+        es_relativa = not endpoint.lower().startswith(("http://", "https://"))
         url = f"{self.config.url_base_api}/{endpoint.lstrip('/')}" if es_relativa else endpoint
 
         headers = {

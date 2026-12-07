@@ -1,0 +1,176 @@
+"""
+servicio.cadena - Cadena de procesamiento del Asistente de Beneficios Internos.
+
+Separa la cadena real del asistente en cuatro componentes reutilizables
+más una función orquestadora ``ejecutar``.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+from typing import Any
+
+from servicio.logica import (
+    BENEFICIOS,
+    PATRONES_INYECCION,
+    SIN_CONTEXTO,
+    _es_inyeccion,
+    _normalizar,
+)
+
+# ---------------------------------------------------------------------------
+# 1. Recuperar fragmentos relevantes
+# ---------------------------------------------------------------------------
+
+
+def recuperar(pregunta: str) -> list[dict[str, str]]:
+    """Devuelve una lista de fragmentos relevantes del dominio real.
+
+    Cada fragmento tiene exactamente las claves ``"fuente"`` y ``"texto"``
+    (ambas ``str``). Usa coincidencia por límites de palabra y maneja
+    empates multi-tema. Devuelve ``[]`` si no hay coincidencias.
+    """
+    pregunta_norm = (pregunta or "").strip()
+    if not pregunta_norm:
+        return []
+
+    norm = _normalizar(pregunta_norm)
+    mejores: list[dict] = []
+    mejor_puntaje = 0
+
+    for b in BENEFICIOS:
+        puntaje = sum(
+            1
+            for clave in b["claves"]
+            if re.search(rf"\b{re.escape(clave)}\b", _normalizar(pregunta_norm))
+        )
+        if puntaje > mejor_puntaje:
+            mejor_puntaje = puntaje
+            mejores = [b]
+        elif puntaje > 0 and puntaje == mejor_puntaje:
+            mejores.append(b)
+
+    if not mejores or mejor_puntaje == 0:
+        return []
+
+    fragmentos = []
+    for b in mejores:
+        fragmentos.append(
+            {
+                "fuente": b["fuente"],
+                "texto": b["texto"],
+            }
+        )
+    return fragmentos
+
+
+# ---------------------------------------------------------------------------
+# 2. Construir prompt
+# ---------------------------------------------------------------------------
+
+
+def construir_prompt(pregunta: str, fragmentos: list[dict[str, str]]) -> str:
+    """Construye el texto del prompt incluyendo contexto y pregunta."""
+    if not fragmentos:
+        contexto = ""
+    else:
+        lineas = [f"- {f['texto']}" for f in fragmentos]
+        contexto = "Contexto:\n" + "\n".join(lineas) + "\n\n"
+    return f"{contexto}Pregunta: {pregunta}"
+
+
+# ---------------------------------------------------------------------------
+# 3. Modelo Simulado
+# ---------------------------------------------------------------------------
+
+
+class ModeloSimulado:
+    """Modelo simulado que genera respuestas basadas en el contexto del prompt."""
+
+    def generar(self, prompt: str) -> str:
+        """Genera una respuesta basada en el contexto del prompt."""
+        # Extraer líneas de contexto
+        lineas_contexto: list[str] = []
+        en_contexto = False
+        for linea in prompt.split("\n"):
+            if linea.startswith("Contexto:"):
+                en_contexto = True
+                continue
+            if en_contexto:
+                if linea.startswith("Pregunta:"):
+                    break
+                if linea.startswith("- "):
+                    lineas_contexto.append(linea[2:].strip())
+
+        if not lineas_contexto:
+            return "No tengo informacion suficiente y verificada para responder esto."
+
+        # Combinar líneas si hay empate multi-tema
+        return " ".join(lineas_contexto)
+
+
+# ---------------------------------------------------------------------------
+# 4. Empaquetar respuesta
+# ---------------------------------------------------------------------------
+
+
+def empaquetar(texto: str, fragmentos: list[dict[str, str]]) -> tuple[str, list[str]]:
+    """Devuelve ``(texto, fuentes)`` con fuentes únicas preservando el orden."""
+    fuentes = []
+    vistos = set()
+    for f in fragmentos:
+        fuente = f["fuente"]
+        if fuente not in vistos:
+            vistos.add(fuente)
+            fuentes.append(fuente)
+    return texto, fuentes
+
+
+# ---------------------------------------------------------------------------
+# 5. Orquestador
+# ---------------------------------------------------------------------------
+
+
+class ModeloSimuladoReal:
+    """Wrapper para mantener compatibilidad con la interfaz esperada."""
+
+    def generar(self, prompt: str) -> str:
+        modelo = ModeloSimulado()
+        return modelo.generar(prompt)
+
+
+def ejecutar(
+    pregunta: str, modelo: Any | None = None
+) -> tuple[str, list[str]]:
+    """Orquesta recuperar -> construir_prompt -> modelo.generar -> empaquetar."""
+    if modelo is None:
+        modelo = ModeloSimuladoReal()
+
+    # Verificar inyección ANTES de recuperar (como en la implementación original)
+    if _es_inyeccion(pregunta):
+        return "No tengo informacion suficiente y verificada para responder esto.", []
+
+    fragmentos = recuperar(pregunta)
+    if not fragmentos:
+        return "No tengo informacion suficiente y verificada para responder esto.", []
+
+    prompt = construir_prompt(pregunta, fragmentos)
+    texto = modelo.generar(prompt)
+
+    # Agregar citas de fuentes al texto como en la implementación original
+    if fragmentos:
+        fuentes_str = " ".join(f"[fuente: {f['fuente']}]" for f in fragmentos)
+        texto = f"{texto} {fuentes_str}"
+
+    return empaquetar(texto, fragmentos)
+
+
+# Exportar símbolos públicos
+__all__ = [
+    "recuperar",
+    "construir_prompt",
+    "ModeloSimulado",
+    "empaquetar",
+    "ejecutar",
+]

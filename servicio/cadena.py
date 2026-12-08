@@ -19,6 +19,12 @@ from servicio.logica import (
     _normalizar,
 )
 
+from servicio.contratos import (
+    ContratoIncumplido,
+    Fragmento,
+    exigir,
+)
+
 # ---------------------------------------------------------------------------
 # 1. Recuperar fragmentos relevantes
 # ---------------------------------------------------------------------------
@@ -152,11 +158,17 @@ def ejecutar(
         return "No tengo informacion suficiente y verificada para responder esto.", []
 
     fragmentos = recuperar(pregunta)
+    # Guardia: validar que recuperar devuelve lista de Fragmento
+    exigir(list[Fragmento], fragmentos, "recuperar")
+
     if not fragmentos:
         return "No tengo informacion suficiente y verificada para responder esto.", []
 
     prompt = construir_prompt(pregunta, fragmentos)
     texto = modelo.generar(prompt)
+
+    # Guardia: validar que modelo.generar devuelve str
+    exigir(str, texto, "generar")
 
     # Agregar citas de fuentes al texto como en la implementación original
     if fragmentos:

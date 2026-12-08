@@ -34,12 +34,12 @@ def test_modelo_contexto_vacio():
     assert respuesta == "No tengo informacion suficiente y verificada para responder esto."
 
 
-def test_modelo_contrato():
+def test_contrato_modelo_generar():
     """Contrato: generar devuelve str."""
     modelo = ModeloSimulado()
     prompt = "Contexto:\n- Texto\n\nPregunta: ¿Pregunta?"
     respuesta = modelo.generar(prompt)
-    assert isinstance(modelo.generar(prompt), str)
+    assert isinstance(respuesta, str)
 
 
 def test_modelo_combina_multiples_fragmentos():

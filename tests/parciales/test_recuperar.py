@@ -77,7 +77,7 @@ def test_recuperar_pregunta_vacia():
     assert recuperar("   ") == []
 
 
-def test_recuperar_contrato():
+def test_contrato_recuperar():
     """Contrato: cada fragmento tiene claves 'fuente' y 'texto' (ambas str)."""
     resultado = recuperar("¿Qué cubre el seguro de salud?")
     for f in resultado:

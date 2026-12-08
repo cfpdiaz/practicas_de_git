@@ -50,7 +50,7 @@ def test_empaquetar_preserva_orden():
     assert fuentes == ["c.md", "a.md", "b.md"]
 
 
-def test_empaquetar_contrato():
+def test_contrato_empaquetar():
     """Contrato: fuentes es list[str]."""
     _, fuentes = empaquetar("texto", [{"fuente": "a.md", "texto": "A"}])
     assert isinstance(fuentes, list)

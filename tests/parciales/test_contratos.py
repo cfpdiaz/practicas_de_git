@@ -16,6 +16,12 @@ from servicio.contratos import ContratoIncumplido, Fragmento, exigir
 from servicio.errores import ContratoIncumplido as ContratoIncumplidoErrores
 
 
+def test_contrato_fragmento_valido():
+    """Un fragmento válido cumple el contrato."""
+    fragmento = {"fuente": "docs/beneficios/seguro_salud.md", "texto": "El seguro cubre consultas."}
+    exigir(list[Fragmento], [fragmento], "recuperar")  # No debe lanzar
+
+
 # ---------------------------------------------------------------------------
 # Test 1: Un fragmento correcto cumple el contrato
 # ---------------------------------------------------------------------------

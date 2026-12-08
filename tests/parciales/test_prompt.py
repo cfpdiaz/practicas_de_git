@@ -43,7 +43,7 @@ def test_construir_prompt_sin_fragmentos():
     assert "Pregunta: pregunta" in prompt
 
 
-def test_construir_prompt_contrato():
+def test_contrato_construir_prompt():
     """Contrato: devuelve str."""
     prompt = construir_prompt("pregunta", [{"fuente": "a.md", "texto": "texto"}])
     assert isinstance(prompt, str)

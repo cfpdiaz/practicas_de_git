@@ -92,27 +92,28 @@ def reg3_commit_vigente() -> tuple[bool, str]:
     )
     cambios = r2.stdout.strip() != ""
     estado = "con cambios sin confirmar" if cambios else "sin cambios"
-    commit_str = f"{r.stdout.strip()} ({estado})"
+    commit_str = f"{hash_corto} ({estado})"
 
     # Verificar que el hash existe
     r_check = subprocess.run(
-        ["git", "cat-file", "-e", f"{r.stdout.strip()}^{{commit}}"],
+        ["git", "cat-file", "-e", f"{hash_corto}^{{commit}}"],
         capture_output=True,
     )
     if r_check.returncode != 0:
-        return False, f"Commit {r.stdout.strip()} no existe en git"
+        return False, f"Commit {hash_corto} no existe en git"
 
     # Verificar que no hay archivos modificados fuera de docs/
     r_diff = subprocess.run(
         ["git", "diff", "--name-only", "HEAD"],
         capture_output=True, text=True,
     )
-    archivos_modificados = [f for f in r.stdout.strip().splitlines() if f and not f.startswith("docs/")]
+    # Usar hash_corto que ya tenemos
+    archivos_modificados = [f for f in r_diff.stdout.strip().splitlines() if f and not f.startswith("docs/")]
 
-    if cambios:
-        return False, f"Commit: {commit_str} | Hay cambios sin confirmar fuera de docs/"
+    if archivos_modificados:
+        return False, f"Commit: {hash_corto} ({estado}) | Hay cambios sin confirmar fuera de docs/: {', '.join(archivos_modificados)}"
 
-    return True, f"Commit: {commit_str} | Hash válido y sin cambios pendientes"
+    return True, f"Commit: {hash_corto} (sin cambios) | Hash válido y sin cambios pendientes"
 
 
 def reg4_cifras_coherentes() -> tuple[bool, str]:
@@ -160,13 +161,14 @@ def reg5_respaldos_declarados() -> tuple[bool, str]:
     contenido = Path("docs/registro_ejecucion.md").read_text(encoding="utf-8")
 
     # Buscar filas con | ... | respaldo | en la tabla de componentes
-    respaldos = re.findall(r"^\| ([^|]+) \| respaldo \|", Path("docs/registro_ejecucion.md").read_text(encoding="utf-8"), re.MULTILINE)
+    # Usar exactamente el patrón: \| ([^|]+) \| respaldo \|
+    respaldos = re.findall(r"\| ([^|]+) \| respaldo \|", contenido)
 
     if not respaldos:
         return True, "No hay componentes con modo 'respaldo' declarados"
 
     # Verificar que 'Qué no se probó' menciona el nombre del componente y 'respaldo'
-    partes = Path("docs/registro_ejecucion.md").read_text(encoding="utf-8").split("<!-- AUTO:FIN -->")
+    partes = contenido.split("<!-- AUTO:FIN -->")
     if len(partes) < 2:
         return False, "No hay contenido después de AUTO:FIN"
 

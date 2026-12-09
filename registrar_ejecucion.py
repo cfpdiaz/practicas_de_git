@@ -49,9 +49,6 @@ COMPONENTES: list[tuple[str, str, str]] = [
     ("Contenedor interfaz", "real", "Servidor web FastAPI en puerto 8080 que reenvía a la API."),
     ("Contenedor API", "real", "Servidor FastAPI en puerto 8000 que ejecuta lógica de negocio."),
     ("Recuperación en memoria", "simulado", "Función recuperar() con coincidencia léxica sobre BENEFICIOS."),
-    ("ModeloSimulado", "simulado", "Modelo de lenguaje simulado que genera respuestas a partir del contexto."),
-    ("ModeloRespaldo", "respaldo", "Modelo de respaldo (simulado) que se usa cuando el modelo real no está disponible."),
-    ("ModeloReal", "real", "Cliente Gemini real (requiere GEMINI_API_KEY y cliente integrado)."),
     ("Datos y reglas de RRHH", "simulado", "BENEFICIOS y PATRONES_INYECCION definidos en servicio/logica.py."),
 ]
 
@@ -213,6 +210,17 @@ def zona_automatica() -> str:
     lineas.append("|---|---|---|")
     for nombre, modo, detalle in COMPONENTES:
         lineas.append(f"| {nombre} | {modo} | {detalle} |")
+    # Fila dinámica del modelo activo
+    if modelo_activo == "respaldo":
+        lineas.append(f"| Modelo | respaldo | ModeloRespaldo, porque el modelo real no esta listo |")
+    elif modelo_activo == "real":
+        lineas.append(f"| Modelo | real | ModeloReal, cliente Gemini integrado |")
+    elif modelo_activo == "simulado":
+        lineas.append(f"| Modelo | simulado | ModeloSimulado, modo por defecto |")
+    elif modelo_activo == "ninguno":
+        lineas.append(f"| Modelo | ninguno | Ninguno, modelo real no disponible y respaldo deshabilitado |")
+    else:
+        lineas.append(f"| Modelo | {modelo_activo} | Estado desconocido |")
     lineas.append("")
     lineas.append("## Resultados")
     lineas.append("")

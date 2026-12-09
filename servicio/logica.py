@@ -131,7 +131,7 @@ BENEFICIOS: list[dict] = [
             "seguro",
             "salud",
             "copago",
-            "hospitalizacion",
+            "hospitalización",
             "medic",
             "medico",
             "medica",

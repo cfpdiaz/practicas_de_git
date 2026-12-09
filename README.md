@@ -783,6 +783,13 @@ docker compose down            # apaga y elimina los contenedores
 - **`No se pudo contactar a la API` (502):** el contenedor `api` está detenido; ejecuta `docker compose up -d api`.
 - **`/salud` responde `"sin clave"`:** `GEMINI_API_KEY` está vacía; el servicio arranca igual en modo local.
 
+## Limitaciones conocidas
+
+- **La recuperación por palabras no distingue el sentido.** Una
+  pregunta como "¿Es seguro el teletrabajo?" contiene "seguro" y recibe
+  la respuesta sobre el seguro de salud. Escenario MP-08 de
+  `docs/matriz_modelo.md`, clasificado como limitación.
+
 ## Verificación cruzada
 
 El registro de la verificación cruzada está en `docs/verificacion_cruzada.md`.

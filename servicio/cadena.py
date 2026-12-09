@@ -16,7 +16,6 @@ from servicio.logica import (
     PATRONES_INYECCION,
     SIN_CONTEXTO,
     _es_inyeccion,
-    _normalizar,
 )
 
 from servicio.contratos import (
@@ -27,6 +26,13 @@ from servicio.contratos import (
 
 # Instrucción del prompt: controla si se usa todo el contexto o solo una parte
 INSTRUCCION = "Responde usando todo el contexto. Si no alcanza, dilo."
+
+
+def sin_tildes(texto: str) -> str:
+    """Quita las tildes, escritas como letra o como signo suelto."""
+    descompuesto = unicodedata.normalize("NFD", texto)
+    return "".join(c for c in descompuesto if not unicodedata.combining(c))
+
 
 # ---------------------------------------------------------------------------
 # 1. Recuperar fragmentos relevantes
@@ -44,7 +50,7 @@ def recuperar(pregunta: str) -> list[dict[str, str]]:
     if not pregunta_norm:
         return []
 
-    norm = _normalizar(pregunta_norm)
+    consulta = sin_tildes(pregunta_norm.lower())
     mejores: list[dict] = []
     mejor_puntaje = 0
 
@@ -52,7 +58,7 @@ def recuperar(pregunta: str) -> list[dict[str, str]]:
         puntaje = sum(
             1
             for clave in b["claves"]
-            if re.search(rf"\b{re.escape(clave)}\b", _normalizar(pregunta_norm))
+            if re.search(rf"\b{re.escape(sin_tildes(clave.lower()))}\b", consulta)
         )
         if puntaje > mejor_puntaje:
             mejor_puntaje = puntaje

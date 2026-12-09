@@ -107,3 +107,10 @@ def test_recuperar_licencia_sinonimo_dias_libres():
     resultado = recuperar("¿Tengo licencia por enfermedad?")
     assert len(resultado) == 1
     assert resultado[0]["fuente"] == "docs/beneficios/dias_libres.md"
+
+
+def test_palabra_clave_con_tilde_se_normaliza():
+    """La clave con tilde natural da el mismo resultado que sin tilde."""
+    con_tilde = "¿Cubre la hospitalizaci\u00f3n?"
+    sin_tilde = "¿Cubre la hospitalizacion?"
+    assert recuperar(con_tilde) == recuperar(sin_tilde) != []

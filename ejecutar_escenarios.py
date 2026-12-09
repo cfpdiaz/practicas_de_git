@@ -128,12 +128,51 @@ def enviar_pregunta(base_url: str, pregunta: str, es_interfaz: bool) -> tuple[in
         return 0, {"error": f"Excepción: {type(e).__name__}: {e}"}
 
 
+def firma(resultado: dict) -> str:
+    """Genera una firma determinística del resultado de correr()."""
+    import hashlib
+    contenido = f"{resultado['cumplidos']}|{resultado['total']}|{sorted(resultado.get('fallos', []))}"
+    return hashlib.md5(contenido.encode("utf-8")).hexdigest()[:16]
+
+
+def correr(base_url: str | None = None, es_interfaz: bool | None = None) -> dict:
+    """Ejecuta todos los escenarios y devuelve un dict con resultados.
+
+    Retorna:
+        dict con claves: cumplidos, total, fallos (lista de ids), detalles
+    """
+    from escenarios import ESCENARIOS
+
+    if base_url is None:
+        base_url = DESTINOS["interfaz"]
+        es_interfaz = True
+
+    cumplidos = 0
+    total = len(ESCENARIOS)
+    fallos: list[str] = []
+    detalles: dict[str, tuple[bool, str]] = {}
+
+    for escenario in ESCENARIOS:
+        status_code, data = enviar_pregunta(base_url, escenario["pregunta"], es_interfaz)
+        ok, mensaje = evaluar_respuesta(escenario, status_code, data)
+        detalles[escenario["id"]] = (ok, mensaje)
+        if ok:
+            cumplidos += 1
+        else:
+            fallos.append(escenario["id"])
+
+    return {
+        "cumplidos": cumplidos,
+        "total": total,
+        "fallos": fallos,
+        "detalles": detalles,
+    }
+
+
 def main() -> int:
     import argparse
-    import hashlib
     import sys
-    import time
-    
+
     import httpx2
 
     from escenarios import ESCENARIOS
@@ -185,7 +224,6 @@ def main() -> int:
         return 1
     
     # Ejecutar escenarios
-    resultados = []
     firmas_primera = {}
     
     vueltas = [1, 2] if args.dos_veces else [1]
@@ -211,17 +249,17 @@ def main() -> int:
                 return 1
             
             # Calcular firma para verificación de consistencia
-            firma = firmar(escenario)
+            firma_resultado = firma({"cumplidos": 0, "total": 1, "fallos": [] if ok else [escenario["id"]]})
             key = f"{escenario['id']}"
             
             if vuelta == 1:
-                firmas_primera[key] = firma
-                print(f"  OK: {mensaje} (firma: {firma})")
+                firmas_primera[key] = firma_resultado
+                print(f"  OK: {mensaje} (firma: {firma_resultado})")
             else:
-                if firma != firmas_primera.get(key):
-                    print(f"  FALLA: Firma inconsistente. Primera: {firmas_primera[key]}, Segunda: {firma}")
+                if firma_resultado != firmas_primera.get(key):
+                    print(f"  FALLA: Firma inconsistente. Primera: {firmas_primera[key]}, Segunda: {firma_resultado}")
                     return 1
-                print(f"  OK: {mensaje} (firma: {firma}, consistente)")
+                print(f"  OK: {mensaje} (firma: {firma_resultado}, consistente)")
     
     print("\n=== Todos los escenarios pasaron ===")
     return 0

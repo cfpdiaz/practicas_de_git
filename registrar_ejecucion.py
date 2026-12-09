@@ -123,8 +123,12 @@ def imagenes() -> list[dict[str, str]]:
 
 def pruebas() -> tuple[int, int]:
     """Ejecuta pytest -q y devuelve (pasan, fallan)."""
+    # Usar el python del entorno virtual
+    import os
+    venv_python = os.path.join(os.path.dirname(__file__), ".venv", "Scripts", "python.exe")
+    python_exe = sys.executable if not os.path.exists(venv_python) else venv_python
     r = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q"],
+        [python_exe, "-m", "pytest", "-q"],
         capture_output=True, text=True,
     )
     salida = r.stdout + r.stderr

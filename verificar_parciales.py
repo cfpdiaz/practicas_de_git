@@ -162,8 +162,10 @@ def par3_sin_prohibidos() -> tuple[bool, str]:
 
 def par4_tests_pasan() -> tuple[bool, str]:
     """PAR-4: pytest pasa en todos los archivos del plan."""
-    # Usar el python del entorno virtual actual
-    python_exe = sys.executable
+    # Usar el python del entorno virtual (buscar en .venv/Scripts/python.exe en Windows)
+    import os
+    venv_python = os.path.join(os.path.dirname(__file__), ".venv", "Scripts", "python.exe")
+    python_exe = sys.executable if not os.path.exists(venv_python) else venv_python
     r = subprocess.run(
         [python_exe, "-m", "pytest", "tests/parciales", "-q"],
         capture_output=True,

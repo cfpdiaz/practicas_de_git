@@ -1,12 +1,12 @@
 <!-- AUTO:INICIO -->
-Ejecutado: 2026-12-09 21:47:26 UTC
+Ejecutado: 2026-12-09 21:51:17 UTC
 
 ## Ejecución
 
 | Campo | Valor |
 |---|---|
-| Fecha (UTC) | 2026-12-09 21:47:26 |
-| Commit del código | 822c864 (sin cambios) |
+| Fecha (UTC) | 2026-12-09 21:51:17 |
+| Commit del código | 5436ab2 (con cambios sin confirmar) |
 | Python | 3.12.5 |
 | Imágenes | api: asistente-soporte/api:0.4, running; interfaz: asistente-soporte/interfaz:0.1, running |
 | Modelo | respaldo |
@@ -26,7 +26,7 @@ Ejecutado: 2026-12-09 21:47:26 UTC
 ## Resultados
 
 - Escenarios: 15 de 15 cumplidos (por la interfaz).
-- Pruebas automáticas: 257 pasan, 1 fallan.
+- Pruebas automáticas: 258 pasan, 0 fallan.
 - Ajustes: 4 iteraciones, 3 conservadas (ver docs/bitacora_ajustes.md).
 
 | Escenario | Categoría | Resultado |

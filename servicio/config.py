@@ -30,3 +30,13 @@ def clave_modelo() -> str:
     if not clave:
         raise ConfiguracionIncompleta("Falta la variable de entorno GEMINI_API_KEY.")
     return clave
+
+
+def modelo_pedido() -> str:
+    """Devuelve el modelo solicitado: "simulado" o "real"."""
+    return os.environ.get("MODELO", "simulado")
+
+
+def respaldo_permitido() -> bool:
+    """Devuelve True si se permite usar respaldo simulado cuando el modelo real no está disponible."""
+    return os.environ.get("PERMITIR_RESPALDO", "0") == "1"

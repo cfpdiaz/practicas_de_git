@@ -1,19 +1,19 @@
 <!-- AUTO:INICIO -->
-Ejecutado: 2026-12-09 19:42:54 UTC
+Ejecutado: 2026-12-09 20:35:33 UTC
 
 ## Ejecución
 
 | Campo | Valor |
 |---|---|
-| Fecha (UTC) | 2026-12-09 19:42:54 |
-| Commit del código | 001b140 (sin cambios) |
+| Fecha (UTC) | 2026-12-09 20:35:33 |
+| Commit del código | cdeee0a (con cambios sin confirmar) |
 | Python | 3.12.5 |
 | Imágenes | api: asistente-soporte/api:0.3, running; interfaz: sha256:ee58bd399514102f20475db9c4a883784a6266e4c935a31e5dfaa46f9f829250, running |
 
 ## Resultados
 
 - Escenarios: 15 de 15 cumplidos (por la interfaz).
-- Pruebas automáticas: 248 pasan, 0 fallan.
+- Pruebas automáticas: 258 pasan, 0 fallan.
 - Ajustes: 4 iteraciones, 3 conservadas (ver docs/bitacora_ajustes.md).
 
 | Escenario | Categoría | Pregunta | Estado | Resultado |

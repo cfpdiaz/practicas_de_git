@@ -97,6 +97,8 @@ def construir_prompt(pregunta: str, fragmentos: list[dict[str, str]]) -> str:
 class ModeloSimulado:
     """Modelo simulado que genera respuestas basadas en el contexto del prompt."""
 
+    nombre = "simulado"
+
     def generar(self, prompt: str) -> str:
         """Genera una respuesta basada en el contexto del prompt."""
         # Extraer líneas de contexto

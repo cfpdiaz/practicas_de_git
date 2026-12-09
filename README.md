@@ -749,6 +749,8 @@ cp .env.example .env            # Linux / macOS
 |---|---|
 | `GEMINI_API_KEY` | Clave de la API de Gemini. Vacía, el servicio arranca igual y `/salud` informa `"sin clave"`. |
 | `ENTORNO` | Entorno de ejecución: `desarrollo` o `produccion` (por defecto `desarrollo`). |
+| `MODELO` | Modelo que atiende: `"simulado"` (por omisión) o `"real"`. |
+| `PERMITIR_RESPALDO` | `1` permite que un respaldo reemplace al modelo real si este no está disponible. Por omisión, `0`: falla a la vista. |
 
 ## Cómo arrancar
 

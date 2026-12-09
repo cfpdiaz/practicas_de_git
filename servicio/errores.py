@@ -5,6 +5,7 @@ Convierte las excepciones en una estructura unificada ``ErrorRespuesta``:
 
 - ``RequestValidationError`` → 422 ``entrada_invalida`` (sin eco del ``input``).
 - ``StarletteHTTPException`` → código según ``CODIGOS`` (404/405, etc.).
+- ``ModeloNoDisponible`` → 503 ``modelo_no_disponible`` (modelo real no disponible).
 - ``Exception`` → 500 ``error_interno`` (log sin el mensaje de la excepción).
 """
 
@@ -19,6 +20,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from servicio.contratos import ContratoIncumplido
+from servicio.respaldo import ModeloNoDisponible
 
 logger = logging.getLogger("servicio")
 
@@ -93,10 +95,22 @@ def error_interno(request: Request, exc: Exception) -> JSONResponse:
     return error(500, "error_interno", "Ocurrio un error inesperado.")
 
 
+def modelo_no_disponible(request: Request, exc: ModeloNoDisponible) -> JSONResponse:
+    """Maneja ModeloNoDisponible (503) cuando el modelo real no está disponible y no hay respaldo."""
+    logger.warning(
+        "modelo no disponible method=%s path=%s motivo=%s",
+        request.method,
+        request.url.path,
+        str(exc),
+    )
+    return error(503, "modelo_no_disponible", f"El modelo no esta disponible: {exc}.")
+
+
 def registrar(app) -> None:
-    """Registra los tres manejadores de error en la aplicación FastAPI."""
+    """Registra los manejadores de error en la aplicación FastAPI."""
     app.add_exception_handler(RequestValidationError, entrada_invalida)
     app.add_exception_handler(StarletteHTTPException, error_http)
+    app.add_exception_handler(ModeloNoDisponible, modelo_no_disponible)
     app.add_exception_handler(Exception, error_interno)
 
 
@@ -181,7 +195,8 @@ def error_interno(request: Request, exc: Exception) -> JSONResponse:
 
 
 def registrar(app) -> None:
-    """Registra los tres manejadores de error en la aplicación FastAPI."""
+    """Registra los manejadores de error en la aplicación FastAPI."""
     app.add_exception_handler(RequestValidationError, entrada_invalida)
     app.add_exception_handler(StarletteHTTPException, error_http)
+    app.add_exception_handler(ModeloNoDisponible, modelo_no_disponible)
     app.add_exception_handler(Exception, error_interno)

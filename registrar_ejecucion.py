@@ -50,6 +50,8 @@ COMPONENTES: list[tuple[str, str, str]] = [
     ("Contenedor API", "real", "Servidor FastAPI en puerto 8000 que ejecuta lógica de negocio."),
     ("Recuperación en memoria", "simulado", "Función recuperar() con coincidencia léxica sobre BENEFICIOS."),
     ("ModeloSimulado", "simulado", "Modelo de lenguaje simulado que genera respuestas a partir del contexto."),
+    ("ModeloRespaldo", "simulado", "Modelo de respaldo (simulado) que se usa cuando el modelo real no está disponible."),
+    ("ModeloReal", "real", "Cliente Gemini real (requiere GEMINI_API_KEY y cliente integrado)."),
     ("Datos y reglas de RRHH", "simulado", "BENEFICIOS y PATRONES_INYECCION definidos en servicio/logica.py."),
 ]
 

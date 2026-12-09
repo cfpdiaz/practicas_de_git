@@ -8,8 +8,9 @@ lógica de negocio vive en ``servicio.logica``; los endpoints solo delegan.
 from __future__ import annotations
 
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 
-from servicio import config, errores, esquemas, logica
+from servicio import config, errores, esquemas, logica, respaldo
 
 app = FastAPI(
     title="Asistente de Beneficios Internos",
@@ -26,11 +27,18 @@ errores.registrar(app)
 @app.get("/salud", tags=["sistema"], summary="Verifica que el servicio responde")
 def salud() -> dict:
     """Estado de salud, entorno y estado de configuración del modelo."""
-    return {
-        "estado": "ok",
-        "entorno": config.entorno(),
-        "modelo": "configurado" if config.modelo_configurado() else "sin clave",
-    }
+    modelo = "configurado" if config.modelo_configurado() else "sin clave"
+    datos = {"entorno": config.entorno(), "modelo": modelo}
+    try:
+        activo = respaldo.elegir_modelo().nombre
+    except respaldo.ModeloNoDisponible as error:
+        datos |= {
+            "estado": "error",
+            "modelo_activo": "ninguno",
+            "motivo": str(error),
+        }
+        return JSONResponse(datos, status_code=503)
+    return {"estado": "ok", "modelo_activo": activo, **datos}
 
 
 @app.post(

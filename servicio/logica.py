@@ -252,8 +252,9 @@ def responder(pregunta: str) -> tuple[str, list[str]]:
     Si la pregunta está fuera de los documentos de beneficios (o es vacía o una
     inyección), devuelve ``SIN_CONTEXTO`` con ``fuentes=[]``.
     """
+    from servicio import respaldo
     from servicio.cadena import ejecutar
-    return ejecutar(pregunta)
+    return ejecutar(pregunta, respaldo.elegir_modelo())
 
 
 def cargar_configuracion() -> ConfiguracionApp:

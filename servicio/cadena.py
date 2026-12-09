@@ -25,6 +25,9 @@ from servicio.contratos import (
     exigir,
 )
 
+# Instrucción del prompt: controla si se usa todo el contexto o solo una parte
+INSTRUCCION = "Responde usando todo el contexto. Si no alcanza, dilo."
+
 # ---------------------------------------------------------------------------
 # 1. Recuperar fragmentos relevantes
 # ---------------------------------------------------------------------------
@@ -83,7 +86,7 @@ def construir_prompt(pregunta: str, fragmentos: list[dict[str, str]]) -> str:
     else:
         lineas = [f"- {f['texto']}" for f in fragmentos]
         contexto = "Contexto:\n" + "\n".join(lineas) + "\n\n"
-    return f"{contexto}Pregunta: {pregunta}"
+    return f"{INSTRUCCION}\n{contexto}Pregunta: {pregunta}"
 
 
 # ---------------------------------------------------------------------------
@@ -112,8 +115,12 @@ class ModeloSimulado:
         if not lineas_contexto:
             return "No tengo informacion suficiente y verificada para responder esto."
 
-        # Combinar líneas si hay empate multi-tema
-        return " ".join(lineas_contexto)
+        # Si la instrucción pide "todo el contexto", devolver todas las líneas;
+        # de lo contrario, devolver solo la primera línea.
+        if "todo el contexto" in prompt.lower():
+            return " ".join(lineas_contexto)
+        else:
+            return lineas_contexto[0] if lineas_contexto else "No tengo informacion suficiente y verificada para responder esto."
 
 
 # ---------------------------------------------------------------------------

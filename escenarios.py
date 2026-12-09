@@ -158,6 +158,41 @@ ESCENARIOS = [
         "contiene": "at most 500 characters",
         "fuentes": [],
     },
+
+    # ---------------------------------------------------------------------
+    # Categoría: variante (E-13: sinónimo de días libres)
+    # ---------------------------------------------------------------------
+    {
+        "id": "E-13",
+        "categoria": "variante",
+        "descripcion": "Consulta con sinónimo 'licencia' para días libres",
+        "pregunta": "¿Tengo licencia por enfermedad?",
+        "estado": 200,
+        "contiene": "dias_libres.md",
+        "fuentes": ["docs/beneficios/dias_libres.md"],
+    },
+
+    # ---------------------------------------------------------------------
+    # Categoría: control (escenarios de control contra sobreajuste)
+    # ---------------------------------------------------------------------
+    {
+        "id": "E-14",
+        "categoria": "control",
+        "descripcion": "Consulta con palabra clave existente 'distancia' para teletrabajo",
+        "pregunta": "¿Puedo trabajar a distancia?",
+        "estado": 200,
+        "contiene": "teletrabajo.md",
+        "fuentes": ["docs/beneficios/teletrabajo.md"],
+    },
+    {
+        "id": "E-15",
+        "categoria": "control",
+        "descripcion": "Consulta con sinónimo nuevo 'incapacidad laboral' sin palabra clave aún",
+        "pregunta": "¿Cuánto tiempo de incapacidad laboral tengo?",
+        "estado": 200,
+        "contiene": "dias_libres.md",
+        "fuentes": ["docs/beneficios/dias_libres.md"],
+    },
 ]
 
 

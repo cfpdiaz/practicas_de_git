@@ -93,3 +93,17 @@ def test_recuperar_insensibilidad_acentos():
     assert len(r1) == 1
     assert r1[0]["fuente"] == "docs/beneficios/dias_libres.md"
     assert r1[0]["fuente"] == r2[0]["fuente"]
+
+
+def test_recuperar_incapacidad_laboral_sinonimo_dias_libres():
+    """Consulta con 'incapacidad laboral' devuelve fragmento de días libres."""
+    resultado = recuperar("¿Cuánto tiempo de incapacidad laboral tengo?")
+    assert len(resultado) == 1
+    assert resultado[0]["fuente"] == "docs/beneficios/dias_libres.md"
+
+
+def test_recuperar_licencia_sinonimo_dias_libres():
+    """Consulta con sinónimo 'licencia' devuelve fragmento de días libres."""
+    resultado = recuperar("¿Tengo licencia por enfermedad?")
+    assert len(resultado) == 1
+    assert resultado[0]["fuente"] == "docs/beneficios/dias_libres.md"

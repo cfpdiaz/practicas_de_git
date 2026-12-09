@@ -154,6 +154,8 @@ BENEFICIOS: list[dict] = [
             "feriado",
             "feriados",
             "descanso",
+            "licencia",
+            "incapacidad",
         ],
     },
     {

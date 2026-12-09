@@ -1,12 +1,12 @@
 <!-- AUTO:INICIO -->
-Ejecutado: 2026-12-09 21:51:17 UTC
+Ejecutado: 2026-12-09 22:11:52 UTC
 
 ## Ejecución
 
 | Campo | Valor |
 |---|---|
-| Fecha (UTC) | 2026-12-09 21:51:17 |
-| Commit del código | 5436ab2 (con cambios sin confirmar) |
+| Fecha (UTC) | 2026-12-09 22:11:52 |
+| Commit del código | c5cfca4 (sin cambios) |
 | Python | 3.12.5 |
 | Imágenes | api: asistente-soporte/api:0.4, running; interfaz: asistente-soporte/interfaz:0.1, running |
 | Modelo | respaldo |
@@ -18,10 +18,8 @@ Ejecutado: 2026-12-09 21:51:17 UTC
 | Contenedor interfaz | real | Servidor web FastAPI en puerto 8080 que reenvía a la API. |
 | Contenedor API | real | Servidor FastAPI en puerto 8000 que ejecuta lógica de negocio. |
 | Recuperación en memoria | simulado | Función recuperar() con coincidencia léxica sobre BENEFICIOS. |
-| ModeloSimulado | simulado | Modelo de lenguaje simulado que genera respuestas a partir del contexto. |
-| ModeloRespaldo | respaldo | Modelo de respaldo (simulado) que se usa cuando el modelo real no está disponible. |
-| ModeloReal | real | Cliente Gemini real (requiere GEMINI_API_KEY y cliente integrado). |
 | Datos y reglas de RRHH | simulado | BENEFICIOS y PATRONES_INYECCION definidos en servicio/logica.py. |
+| Modelo | respaldo | ModeloRespaldo, porque el modelo real no esta listo |
 
 ## Resultados
 

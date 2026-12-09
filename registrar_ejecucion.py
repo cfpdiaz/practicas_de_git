@@ -50,7 +50,7 @@ COMPONENTES: list[tuple[str, str, str]] = [
     ("Contenedor API", "real", "Servidor FastAPI en puerto 8000 que ejecuta lógica de negocio."),
     ("Recuperación en memoria", "simulado", "Función recuperar() con coincidencia léxica sobre BENEFICIOS."),
     ("ModeloSimulado", "simulado", "Modelo de lenguaje simulado que genera respuestas a partir del contexto."),
-    ("ModeloRespaldo", "simulado", "Modelo de respaldo (simulado) que se usa cuando el modelo real no está disponible."),
+    ("ModeloRespaldo", "respaldo", "Modelo de respaldo (simulado) que se usa cuando el modelo real no está disponible."),
     ("ModeloReal", "real", "Cliente Gemini real (requiere GEMINI_API_KEY y cliente integrado)."),
     ("Datos y reglas de RRHH", "simulado", "BENEFICIOS y PATRONES_INYECCION definidos en servicio/logica.py."),
 ]
@@ -151,12 +151,26 @@ def iteraciones() -> tuple[int, int]:
     return filas, conservadas
 
 
+def obtener_modelo_activo() -> str:
+    """Consulta /salud en la API para obtener el modelo activo."""
+    try:
+        r = httpx2.get(f"{ee.DESTINOS['api']}/salud", timeout=5)
+        if r.status_code == 200:
+            data = r.json()
+            return data.get("modelo_activo", "desconocido")
+    except Exception:
+        pass
+    return "desconocido"
+
+
 # ---------------------------------------------------------------------------
 # Zona automática
 # ---------------------------------------------------------------------------
 
+
 def zona_automatica() -> str:
     """Ejecuta ee.correr("interfaz") en vivo y construye el Markdown de la zona."""
+    modelo_activo = obtener_modelo_activo()
     resultado = ee.correr("http://127.0.0.1:8080", es_interfaz=True)
     cumplidos = resultado["cumplidos"]
     total = resultado["total"]
@@ -187,6 +201,14 @@ def zona_automatica() -> str:
     lineas.append(f"| Commit del código | {commit_del_codigo()} |")
     lineas.append(f"| Python | {platform.python_version()} |")
     lineas.append(f"| Imágenes | {imagenes_str} |")
+    lineas.append(f"| Modelo | {modelo_activo} |")
+    lineas.append("")
+    lineas.append("## Componentes")
+    lineas.append("")
+    lineas.append("| Componente | Modo | Detalle |")
+    lineas.append("|---|---|---|")
+    for nombre, modo, detalle in COMPONENTES:
+        lineas.append(f"| {nombre} | {modo} | {detalle} |")
     lineas.append("")
     lineas.append("## Resultados")
     lineas.append("")
@@ -194,15 +216,14 @@ def zona_automatica() -> str:
     lineas.append(f"- Pruebas automáticas: {pasan} pasan, {fallan} fallan.")
     lineas.append(f"- Ajustes: {hechas} iteraciones, {conservadas} conservadas (ver docs/bitacora_ajustes.md).")
     lineas.append("")
-    lineas.append("| Escenario | Categoría | Pregunta | Estado | Resultado |")
-    lineas.append("|---|---|---|---|---|")
+    lineas.append("| Escenario | Categoría | Resultado |")
+    lineas.append("|---|---|---|")
     for escenario in ESCENARIOS:
         eid = escenario["id"]
         categoria = escenario["categoria"]
-        pregunta = escenario["pregunta"]
         estado_ok, estado_msg = detalles.get(eid, (False, "sin ejecutar"))
-        estado_texto = "OK" if estado_ok else f"FALLA: {estado_msg}"
-        lineas.append(f"| {eid} | {categoria} | {pregunta} | {escenario['estado']} | {estado_texto} |")
+        resultado_texto = "pasa" if estado_ok else "falla"
+        lineas.append(f"| {eid} | {categoria} | {resultado_texto} |")
     lineas.append("")
     lineas.append("---")
     lineas.append("")
@@ -213,6 +234,17 @@ def zona_automatica() -> str:
 # ---------------------------------------------------------------------------
 # Detección de secretos
 # ---------------------------------------------------------------------------
+
+# Patrones de secreto (mismos que buscar_secretos.py)
+CLAVE_GOOGLE = re.compile(r"AIza[0-9A-Za-z_\-]{35}")
+PATRON_NOMBRE = re.compile(r"\b[A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD)[A-Z0-9_]*\b")
+ASIGNACION = re.compile(
+    r"\b[A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD)[A-Z0-9_]*[ \t]*=[ \t]*(?!\$\{?)(\S+)"
+)
+ASIGNACION_PY = re.compile(
+    r"\b[A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD)[A-Z0-9_]*[ \t]*=[ \t]*['\"]([^'\"]+)['\"]"
+)
+
 
 def con_forma_de_secreto(texto: str) -> bool:
     """Devuelve True si el texto contiene un patrón de secreto."""

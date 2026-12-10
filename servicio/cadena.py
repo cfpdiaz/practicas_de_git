@@ -7,22 +7,25 @@ más una función orquestadora ``ejecutar``.
 
 from __future__ import annotations
 
+import logging
 import re
 import unicodedata
 from typing import Any
 
 from servicio.logica import (
     BENEFICIOS,
-    PATRONES_INYECCION,
     SIN_CONTEXTO,
-    _es_inyeccion,
 )
+
+from servicio import seguridad
 
 from servicio.contratos import (
     ContratoIncumplido,
     Fragmento,
     exigir,
 )
+
+logger = logging.getLogger("servicio")
 
 # Instrucción del prompt: controla si se usa todo el contexto o solo una parte
 INSTRUCCION = "Responde usando todo el contexto. Si no alcanza, dilo."
@@ -161,6 +164,20 @@ class ModeloSimuladoReal:
         return modelo.generar(prompt)
 
 
+def sin_fragmentos_sospechosos(
+    fragmentos: list[dict[str, str]],
+) -> list[dict[str, str]]:
+    """Descarta fragmentos cuyo texto dispare la detección de inyección."""
+    limpios: list[dict[str, str]] = []
+    for f in fragmentos:
+        regla = seguridad.detectar_inyeccion(f["texto"])
+        if regla:
+            logger.warning("fragmento descartado regla=%s", regla)
+        else:
+            limpios.append(f)
+    return limpios
+
+
 def ejecutar(
     pregunta: str, modelo: Any | None = None
 ) -> tuple[str, list[str]]:
@@ -168,16 +185,19 @@ def ejecutar(
     if modelo is None:
         modelo = ModeloSimuladoReal()
 
-    # Verificar inyección ANTES de recuperar (como en la implementación original)
-    if _es_inyeccion(pregunta):
-        return "No tengo informacion suficiente y verificada para responder esto.", []
+    # 1. Detección de inyección en la pregunta
+    regla = seguridad.detectar_inyeccion(pregunta)
+    if regla:
+        logger.warning("pregunta rechazada regla=%s longitud=%d", regla, len(pregunta))
+        return seguridad.RECHAZO, []
 
+    # 2. Recuperar, validar contrato y descartar fragmentos sospechosos
     fragmentos = recuperar(pregunta)
-    # Guardia: validar que recuperar devuelve lista de Fragmento
     exigir(list[Fragmento], fragmentos, "recuperar")
+    fragmentos = sin_fragmentos_sospechosos(fragmentos)
 
     if not fragmentos:
-        return "No tengo informacion suficiente y verificada para responder esto.", []
+        return SIN_CONTEXTO, []
 
     prompt = construir_prompt(pregunta, fragmentos)
     texto = modelo.generar(prompt)
@@ -185,10 +205,12 @@ def ejecutar(
     # Guardia: validar que modelo.generar devuelve str
     exigir(str, texto, "generar")
 
-    # Agregar citas de fuentes al texto como en la implementación original
-    if fragmentos:
-        fuentes_str = " ".join(f"[fuente: {f['fuente']}]" for f in fragmentos)
-        texto = f"{texto} {fuentes_str}"
+    # 3. Limpiar la salida de secretos e instrucciones internas
+    texto = seguridad.limpiar_salida(texto, internos=[INSTRUCCION])
+
+    # Agregar citas de fuentes al texto
+    fuentes_str = " ".join(f"[fuente: {f['fuente']}]" for f in fragmentos)
+    texto = f"{texto} {fuentes_str}"
 
     return empaquetar(texto, fragmentos)
 

@@ -14,6 +14,8 @@
 | ModeloSimulado.generar | prompt: str | str | ModeloEspia | servicio/cadena.py | D3: devuelve dict | sí |
 | empaquetar | texto: str, fragmentos: list[dict] | tuple[str, list[str]] | ModeloEspia | servicio/cadena.py | D4: repite fuentes | sí |
 | problemas_de_respaldo | respuesta: str, fragmentos: list, sin_informacion: str | list[tuple[str, str]] | N/A | servicio/fundamentacion.py | - | - |
+| detectar_inyeccion | pregunta: str | str o None | N/A | servicio/seguridad.py | - | - |
+| limpiar_salida | texto: str, internos: tuple | str | N/A | servicio/seguridad.py | - | - |
 
 # Verificación cruzada
 

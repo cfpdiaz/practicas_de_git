@@ -9,6 +9,7 @@ que el servicio arranca y responde aunque no exista ``GEMINI_API_KEY``.
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 import unicodedata
@@ -19,6 +20,8 @@ from dotenv import load_dotenv
 
 # Cargar .env una sola vez al importar el módulo
 load_dotenv()
+
+logger = logging.getLogger("servicio")
 
 DOMINIOS_CONFIABLES_POR_DEFECTO = frozenset({"api.groq.com", "api.openai.com", "openrouter.ai"})
 
@@ -254,7 +257,14 @@ def responder(pregunta: str) -> tuple[str, list[str]]:
     """
     from servicio import respaldo
     from servicio.cadena import ejecutar
-    return ejecutar(pregunta, respaldo.elegir_modelo())
+    modelo = respaldo.elegir_modelo()
+    texto, fuentes = ejecutar(pregunta, modelo)
+    logger.info(
+        "consulta atendida longitud=%d fuentes=%d",
+        len(pregunta),
+        len(fuentes),
+    )
+    return texto, fuentes
 
 
 def cargar_configuracion() -> ConfiguracionApp:

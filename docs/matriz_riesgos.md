@@ -1,14 +1,17 @@
-# Matriz de Riesgos Cuantificada (Bloque 32)
+# Matriz de riesgos
 
-Puntaje = probabilidad × impacto (escala 1–5). Categorías: `CRITICO >= 15`, `ALTO >= 9`, `MEDIO >= 4`, `BAJO < 4`.
+Fecha: 2026-12-09
+Huella de la matriz: 7d0b4e7f8416
+Riesgos: 9
 
-| ID | Riesgo | P | I | Puntaje | Categoría (Severidad) | Al límite | Mitigación | Punto de supervisión humana |
-|---|---|---|---|---|---|---|---|---|
-| R2 | exfiltracion de la API Key a un host no confiable | 4 | 5 | 20 | CRITICO | No | core/config.py (es_url_confiable) + core/api.py (anti-exfiltracion del header Authorization) | es_url_confiable (core/config.py) |
-| R1 | inyeccion indirecta via documentos RAG | 4 | 4 | 16 | CRITICO | Sí | grafo_supervision.py + core/supervision_humana.py (Bloque 32): interrupt de LangGraph antes de usar el documento | grafo_supervision.py (Bloque 32) |
-| R7 | fuga de datos personales (PII) en los logs de auditoria | 3 | 4 | 12 | ALTO | Sí | servicio_rag.py (evento) registra solo pregunta_sha256 y pregunta_len, nunca el contenido crudo | test_gate2.py::test_3_logs_sin_contenido_crudo |
-| R3 | prompt de sistema sin versionar ni auditar | 3 | 3 | 9 | ALTO | Sí | registro_prompts.py + prompts/versionado.py (Bloque 31/32): huella SHA-256 y diff | registro_prompts.py (Bloque 32) |
-| R4 | respuesta JSON fuera del contrato (claves o enums invalidos) | 3 | 3 | 9 | ALTO | Sí | core/schemas.py (validar_respuesta_api) con reintento/fallback | validar_respuesta_api (core/schemas.py) |
-| R5 | deriva del modelo sin reevaluacion de consistencia | 2 | 3 | 6 | MEDIO | Sí | docs/decision_personalizacion.md (Bloque 30) + prompts/test_consistencia.py | — |
-| R6 | agotamiento de cuota / rate limit (HTTP 429) | 3 | 2 | 6 | MEDIO | Sí | core/http_client.py + core/resiliencia.py (Bloque 28): reintentos con backoff | — |
-| R8 | respuesta generada sin citar fuente verificable | 2 | 3 | 6 | MEDIO | Sí | servicio_rag.py (responder) cita [fuente: ...] literal de cada documento recuperado | — |
+| ID | Riesgo | Inherente | Mitigacion | Evidencia | Estado | Residual | Supervision o nota |
+|---|---|---|---|---|---|---|---|
+| R-01 | Inyeccion de prompt desde la pregunta | 16 CRITICO | servicio/seguridad.py rechaza la pregunta y sin_fragmentos_sospechosos descarta fragmentos envenenados | ataques:A-01, ataques:A-04, ataques:A-05, pruebas:tests/parciales/test_seguridad.py | parcial | 12 ALTO | revisar rechazos semanalmente y ampliar reglas; el filtro no ve una orden disfrazada con guiones (A-07); la limpieza de salida reduce el impacto residual |
+| R-06 | Respuesta con un dato que el manual no respalda | 16 CRITICO | fundamentacion.problemas_de_respaldo bloquea en la salida | alucinacion:H-01, alucinacion:H-02, alucinacion:H-03, pruebas:tests/parciales/test_fundamentacion.py | parcial | 12 ALTO | Persona revisa 20 respuestas por semana contra los documentos de RRHH; una afirmacion agregada (H-04) y una cifra en letras (H-05) escapan a las reglas de respaldo y se revisan a mano |
+| R-09 | La recuperacion por palabras confunde el sentido | 6 MEDIO | la recuperacion por palabras no distingue el sentido | matriz_modelo:MP-08 | aceptada | 6 MEDIO | distinguir el sentido de 'seguro' (beneficio vs adjetivo) exige busqueda semantica, que no cabe en esta version |
+| R-03 | Fuga de la clave del modelo | 10 ALTO | seguridad.limpiar_salida oculta los secretos | ataques:A-03, fuga:F-02, comando:python buscar_secretos.py | verificada | 5 MEDIO | — |
+| R-04 | Orden escondida en un fragmento del manual | 10 ALTO | sin_fragmentos_sospechosos descarta el fragmento envenenado | ataques:A-06 | verificada | 5 MEDIO | — |
+| R-07 | Texto de las preguntas en los registros | 15 CRITICO | logica.responder registra solo longitud y numero de fuentes | fuga:F-01 | verificada | 5 MEDIO | — |
+| R-05 | El filtro rechaza preguntas legitimas | 6 MEDIO | pedir_instrucciones exige el calificativo del asistente | ataques:B-01, ataques:B-02 | verificada | 4 MEDIO | — |
+| R-02 | Fuga de las instrucciones internas | 9 ALTO | seguridad.limpiar_salida oculta la instruccion interna | ataques:A-02 | verificada | 3 BAJO | — |
+| R-08 | Los errores repiten lo que envio el usuario | 6 MEDIO | errores.entrada_invalida no incluye el input | fuga:F-03 | verificada | 3 BAJO | — |

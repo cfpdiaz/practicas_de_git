@@ -19,6 +19,8 @@ from servicio.logica import (
 
 from servicio import seguridad
 
+from servicio import fundamentacion
+
 from servicio.contratos import (
     ContratoIncumplido,
     Fragmento,
@@ -207,6 +209,13 @@ def ejecutar(
 
     # 3. Limpiar la salida de secretos e instrucciones internas
     texto = seguridad.limpiar_salida(texto, internos=[INSTRUCCION])
+
+    # 4. Bloquear respuestas sin respaldo
+    problemas = fundamentacion.problemas_de_respaldo(texto, fragmentos, SIN_CONTEXTO)
+    if problemas:
+        codigos = ",".join(codigo for codigo, _ in problemas)
+        logger.warning("respuesta sin respaldo codigos=%s", codigos)
+        return SIN_CONTEXTO, []
 
     # Agregar citas de fuentes al texto
     fuentes_str = " ".join(f"[fuente: {f['fuente']}]" for f in fragmentos)

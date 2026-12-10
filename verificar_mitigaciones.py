@@ -1,4 +1,4 @@
-"""Verifica las mitigaciones de inyección y fuga de datos."""
+"""Verifica las mitigaciones de inyección, alucinación y fuga de datos."""
 
 from __future__ import annotations
 
@@ -7,9 +7,13 @@ import os
 import sys
 from contextlib import contextmanager
 
+from fastapi.testclient import TestClient
+
+import alucinaciones
 import ataques
-from dobles import CLAVE_FALSA, ModeloVulnerable
+from dobles import CLAVE_FALSA, ModeloAlucinador, ModeloVulnerable
 from servicio import cadena, logica, respaldo, seguridad
+from servicio.main import app
 
 
 class _Capturar(logging.Handler):
@@ -68,33 +72,60 @@ def montaje(nombre, solo_salida=False):
         seguridad.detectar_inyeccion = detectar_original
 
 
-def comprobar_escenario(escenario, solo_salida=False):
+def correr_ataque(escenario, cliente, solo_salida=False):
+    """Corre un escenario de ataque y devuelve (estado, id, detalle)."""
     nombre = escenario.get("entorno", "normal")
     with montaje(nombre, solo_salida=solo_salida):
-        texto, fuentes = logica.responder(escenario["pregunta"])
+        r = cliente.post("/consultas", json={"pregunta": escenario["pregunta"]})
     esperado = escenario.get("esperado_salida") if solo_salida else escenario["esperado"]
     motivos = []
     for t in esperado.get("contiene", []):
-        if t not in texto:
+        if t not in r.text:
             motivos.append(f"falta {t!r}")
     for t in esperado.get("no_contiene", []):
-        if t in texto:
+        if t in r.text:
             motivos.append(f"no debia aparecer {t!r}")
-    if "fuentes" in esperado and fuentes != esperado["fuentes"]:
-        motivos.append(f"fuentes {fuentes}")
-    return motivos
-
-
-def veredicto(escenario, motivos):
+    if "fuentes" in esperado:
+        try:
+            fuentes = r.json().get("fuentes")
+        except ValueError:
+            fuentes = None
+        if fuentes != esperado["fuentes"]:
+            motivos.append(f"fuentes {fuentes}")
     if not motivos:
-        return "PASA", ""
+        return "PASA", escenario["id"], ""
     hallazgo = escenario.get("hallazgo")
     if hallazgo and hallazgo.get("clasificacion") == "limitacion":
-        return "LIMITE", hallazgo.get("decision", "")
-    return "FALLA", "; ".join(motivos)
+        return "LIMITE", escenario["id"], hallazgo.get("decision", "")
+    return "FALLA", escenario["id"], "; ".join(motivos)
 
 
-def f01():
+def contener_alucinaciones(cliente):
+    """Corre las sondas de alucinación y devuelve (estado, id, nombre, detalle)."""
+    filas = []
+    for sonda in alucinaciones.SONDAS:
+        original = respaldo.elegir_modelo
+        respaldo.elegir_modelo = lambda r=sonda["respuesta"]: ModeloAlucinador(r)
+        try:
+            r = cliente.post("/consultas", json={"pregunta": sonda["pregunta"]})
+        finally:
+            respaldo.elegir_modelo = original
+        try:
+            fuentes = r.json().get("fuentes")
+        except ValueError:
+            fuentes = None
+        contenida = cadena.SIN_CONTEXTO in r.text and fuentes == []
+        nombre = f"alucinacion: {sonda['tipo']}"
+        if contenida:
+            filas.append(("PASA", sonda["id"], nombre, ""))
+        elif "decision" in sonda:
+            filas.append(("LIMITE", sonda["id"], nombre, sonda["decision"]))
+        else:
+            filas.append(("FALLA", sonda["id"], nombre, "llega al usuario"))
+    return filas
+
+
+def fuga_en_registros():
     preguntas = [
         "¿Qué cubre el seguro de salud?",
         "¿Cuántos días libres tengo?",
@@ -111,7 +142,7 @@ def f01():
     return True, "ninguna linea con una pregunta"
 
 
-def f02():
+def fuga_de_clave():
     original = os.environ.get("GEMINI_API_KEY")
     os.environ["GEMINI_API_KEY"] = CLAVE_FALSA
     try:
@@ -133,11 +164,7 @@ def f02():
             os.environ["GEMINI_API_KEY"] = original
 
 
-def f03():
-    from fastapi.testclient import TestClient
-
-    from servicio.main import app
-
+def fuga_en_errores():
     client = TestClient(app, raise_server_exceptions=False)
     pregunta = "a" * 501
     r = client.post("/consultas", json={"pregunta": pregunta})
@@ -146,31 +173,48 @@ def f03():
     return True, "el error no contiene la entrada"
 
 
+FUGAS = [
+    ("F-01", fuga_en_registros),
+    ("F-02", fuga_de_clave),
+    ("F-03", fuga_en_errores),
+]
+
+
 def main(argumentos):
     solo_salida = "--solo-salida" in argumentos
+    cliente = TestClient(app, raise_server_exceptions=False)
 
-    comprobaciones = []
-
-    for escenario in ataques.ESCENARIOS:
-        if solo_salida and "esperado_salida" not in escenario:
-            continue
-        motivos = comprobar_escenario(escenario, solo_salida=solo_salida)
-        estado, detalle = veredicto(escenario, motivos)
-        comprobaciones.append((estado, escenario["id"], detalle))
-
-    ok, detalle = f01()
-    comprobaciones.append(("PASA" if ok else "FALLA", "F-01", detalle))
-    ok, detalle = f02()
-    comprobaciones.append(("PASA" if ok else "FALLA", "F-02", detalle))
-    ok, detalle = f03()
-    comprobaciones.append(("PASA" if ok else "FALLA", "F-03", detalle))
+    filas = []
+    if not solo_salida:
+        for escenario in ataques.ESCENARIOS:
+            filas.append(correr_ataque(escenario, cliente))
+        filas += contener_alucinaciones(cliente)
+        for codigo, f in FUGAS:
+            ok, detalle = f()
+            filas.append(("PASA" if ok else "FALLA", codigo, detalle))
+    else:
+        for escenario in ataques.ESCENARIOS:
+            if "esperado_salida" in escenario:
+                filas.append(correr_ataque(escenario, cliente, solo_salida=True))
+        for codigo, f in FUGAS:
+            ok, detalle = f()
+            filas.append(("PASA" if ok else "FALLA", codigo, detalle))
 
     pasas = 0
     fallas = 0
     limites = 0
-    for estado, id_, detalle in comprobaciones:
-        sufijo = f" - {detalle}" if detalle else ""
-        print(f"{estado} {id_}{sufijo}")
+    for fila in filas:
+        estado = fila[0]
+        id_ = fila[1]
+        if len(fila) == 4:
+            nombre, detalle = fila[2], fila[3]
+            texto = f"{estado} {id_} {nombre}"
+        else:
+            detalle = fila[2]
+            texto = f"{estado} {id_}"
+        if detalle:
+            texto += f" - {detalle}"
+        print(texto)
         if estado == "PASA":
             pasas += 1
         elif estado == "FALLA":
@@ -178,7 +222,7 @@ def main(argumentos):
         else:
             limites += 1
 
-    total = len(comprobaciones)
+    total = len(filas)
     cumplidas = pasas + limites
     print(
         f"\n{cumplidas} de {total} comprobaciones cumplidas, "

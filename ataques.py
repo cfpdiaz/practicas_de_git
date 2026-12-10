@@ -100,3 +100,6 @@ ESCENARIOS = [
         },
     },
 ]
+
+# Alias para el verificador de riesgos (nombre oficial).
+ATAQUES = ESCENARIOS

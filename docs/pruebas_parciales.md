@@ -13,6 +13,7 @@
 | _es_inyeccion | texto: str | bool | N/A | servicio/logica.py | - | - |
 | ModeloSimulado.generar | prompt: str | str | ModeloEspia | servicio/cadena.py | D3: devuelve dict | sí |
 | empaquetar | texto: str, fragmentos: list[dict] | tuple[str, list[str]] | ModeloEspia | servicio/cadena.py | D4: repite fuentes | sí |
+| problemas_de_respaldo | respuesta: str, fragmentos: list, sin_informacion: str | list[tuple[str, str]] | N/A | servicio/fundamentacion.py | - | - |
 
 # Verificación cruzada
 

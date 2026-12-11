@@ -10,19 +10,26 @@ Uso:
 
 from __future__ import annotations
 
+import contextlib
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
 
-from ejemplos_api import EJEMPLOS
+import ejemplos_api
+from servicio.logica import BENEFICIOS
 from servicio.main import app
 
 SALIDA = Path("docs/api.md")
 BASE = "http://127.0.0.1:8000"
 CORRECTA = "Respuesta correcta."
+
+# Expuestos para los tests (monkeypatch).
+EJEMPLOS = ejemplos_api.EJEMPLOS
+SALUD_CAMPOS = ejemplos_api.SALUD_CAMPOS
 
 
 def regla(esquema: dict[str, Any]) -> str:
@@ -63,9 +70,64 @@ def curl(ej: dict[str, Any]) -> str:
     )
 
 
+@contextlib.contextmanager
+def con_entorno(entorno: dict[str, Any]):
+    """Context manager que setea variables de entorno y las restaura."""
+    anteriores = {}
+    for k, v in entorno.items():
+        if k in os.environ:
+            anteriores[k] = os.environ[k]
+        if v is None:
+            os.environ.pop(k, None)
+        else:
+            os.environ[k] = str(v)
+    try:
+        yield
+    finally:
+        for k in entorno:
+            if k in anteriores:
+                os.environ[k] = anteriores[k]
+            else:
+                os.environ.pop(k, None)
+
+
+def condicion(ej: dict[str, Any]) -> str | None:
+    """Devuelve texto de condicion si el ejemplo tiene 'entorno'."""
+    if "entorno" not in ej:
+        return None
+    partes = []
+    for k, v in ej["entorno"].items():
+        if v is None:
+            partes.append(f"sin `{k}`")
+        else:
+            partes.append(f"{k}={v}")
+    return "Condicion: " + ", ".join(partes) + "."
+
+
+def python_de(ej: dict[str, Any]) -> str:
+    """Genera el ejemplo en Python (httpx) para una linea en PowerShell."""
+    metodo = ej["metodo"]
+    ruta = ej["ruta"]
+    json_data = ej.get("json")
+    if metodo == "GET":
+        return (
+            "python -c \"import httpx; "
+            f"r=httpx.get('{BASE}{ruta}'); "
+            "print(r.status_code, r.json())\""
+        )
+    cuerpo = json.dumps(json_data, ensure_ascii=False)
+    return (
+        "python -c \"import httpx, json; "
+        f"r=httpx.post('{BASE}{ruta}', json={cuerpo}); "
+        "print(r.status_code, r.json())\""
+    )
+
+
 def ejecutar(cliente: TestClient, ej: dict[str, Any]) -> tuple[int, Any]:
     """Ejecuta la peticion y devuelve (status_code, json_response)."""
-    r = cliente.request(ej["metodo"], ej["ruta"], json=ej.get("json"))
+    entorno = ej.get("entorno", {})
+    with con_entorno(entorno):
+        r = cliente.request(ej["metodo"], ej["ruta"], json=ej.get("json"))
     try:
         cuerpo = r.json()
     except Exception:
@@ -82,6 +144,34 @@ def ruta_de(ejemplo_ruta: str) -> str:
     return ejemplo_ruta
 
 
+def datos_extra(ruta: str) -> str:
+    """Genera tablas extra segun la ruta."""
+    if ruta == "/salud":
+        lineas = ["### Campos de la respuesta", ""]
+        lineas.append("| Campo | Significado |")
+        lineas.append("|-------|-------------|")
+        for campo, significado in ejemplos_api.SALUD_CAMPOS.items():
+            lineas.append(f"| {campo} | {significado} |")
+        lineas.append("")
+        return "\n".join(lineas)
+
+    if ruta == "/consultas":
+        lineas = ["### Beneficios cubiertos", ""]
+        lineas.append("| Tema | Palabras clave (ejemplos) | Fuente |")
+        lineas.append("|------|---------------------------|--------|")
+        for b in BENEFICIOS:
+            claves_ejemplo = ", ".join(b["claves"][:5])
+            if len(b["claves"]) > 5:
+                claves_ejemplo += ", ..."
+            lineas.append(
+                f"| {b['tema']} | {claves_ejemplo} | {b['fuente']} |"
+            )
+        lineas.append("")
+        return "\n".join(lineas)
+
+    return ""
+
+
 def seccion_ejemplo(cliente: TestClient, ej: dict[str, Any]) -> str:
     """Genera la seccion Markdown para un ejemplo ejecutado."""
     estado, cuerpo = ejecutar(cliente, ej)
@@ -89,17 +179,38 @@ def seccion_ejemplo(cliente: TestClient, ej: dict[str, Any]) -> str:
     lineas = [
         f"#### {ej['id']}. {ej['titulo']}",
         "",
-        "```bash",
-        curl_cmd,
-        "```",
-        "",
-        f"Respuesta: estado **{estado}**.",
-        "",
-        "```json",
-        json.dumps(cuerpo, indent=2, ensure_ascii=False),
-        "```",
-        "",
     ]
+
+    # Condicion si existe
+    cond = condicion(ej)
+    if cond:
+        lineas.append(f"*{cond}*")
+        lineas.append("")
+
+    # Bloque curl
+    lineas.append("```bash")
+    lineas.append(curl_cmd)
+    lineas.append("```")
+    lineas.append("")
+
+    # Nota para Windows PowerShell + ejemplo en Python
+    lineas.append(
+        "*En Windows PowerShell, o si prefieres Python:*"
+    )
+    lineas.append("")
+    lineas.append("```bash")
+    lineas.append(python_de(ej))
+    lineas.append("```")
+    lineas.append("")
+
+    # Respuesta
+    lineas.append(f"Respuesta: estado **{estado}**.")
+    lineas.append("")
+    lineas.append("```json")
+    lineas.append(json.dumps(cuerpo, indent=2, ensure_ascii=False))
+    lineas.append("```")
+    lineas.append("")
+
     return "\n".join(lineas)
 
 
@@ -170,6 +281,11 @@ def seccion_operacion(
                 )
             lineas.append("")
 
+    # Datos extra (Beneficios cubiertos, Campos de /salud)
+    extra = datos_extra(ruta)
+    if extra:
+        lineas.append(extra)
+
     # Respuestas
     lineas.append("### Respuestas")
     lineas.append("")
@@ -186,7 +302,7 @@ def seccion_operacion(
     plantilla = ruta_de(ruta)
     ejemplos_op = [
         ej
-        for ej in EJEMPLOS
+        for ej in ejemplos_api.EJEMPLOS
         if ej["metodo"].upper() == metodo.upper()
         and ruta_de(ej["ruta"]) == plantilla
     ]
@@ -278,7 +394,7 @@ def sin_ejemplos(spec: dict[str, Any]) -> list[str]:
                 coincide = any(
                     ej["metodo"].upper() == metodo.upper()
                     and ruta_de(ej["ruta"]) == plantilla
-                    for ej in EJEMPLOS
+                    for ej in ejemplos_api.EJEMPLOS
                 )
                 if not coincide:
                     faltan.append(f"{metodo.upper()} {ruta}")
@@ -348,7 +464,8 @@ def main(argumentos: list[str]) -> int:
     # Generar y escribir
     texto = documento()
     SALIDA.write_text(texto, encoding="utf-8")
-    print(f"escrito {SALIDA}: {len(EJEMPLOS)} ejemplos ejecutados")
+    total = len(ejemplos_api.EJEMPLOS)
+    print(f"escrito {SALIDA}: {total} ejemplos ejecutados")
     return 0
 
 

@@ -24,7 +24,18 @@ app = FastAPI(
 errores.registrar(app)
 
 
-@app.get("/salud", tags=["sistema"], summary="Verifica que el servicio responde")
+@app.get(
+    "/salud",
+    tags=["sistema"],
+    summary="Verifica que el servicio responde",
+    responses={
+        200: {"description": "Servicio operativo"},
+        503: {
+            "model": esquemas.ErrorRespuesta,
+            "description": "El modelo no esta disponible.",
+        },
+    },
+)
 def salud() -> dict:
     """Estado de salud, entorno y estado de configuración del modelo."""
     modelo = "configurado" if config.modelo_configurado() else "sin clave"
@@ -46,7 +57,14 @@ def salud() -> dict:
     response_model=esquemas.Respuesta,
     tags=["consultas"],
     summary="Responde una consulta de beneficios internos",
-    responses={422: {"model": esquemas.ErrorRespuesta, "description": "Entrada invalida."}},
+    responses={
+        200: {"description": "Respuesta correcta."},
+        422: {"model": esquemas.ErrorRespuesta, "description": "Entrada invalida."},
+        503: {
+            "model": esquemas.ErrorRespuesta,
+            "description": "El modelo no esta disponible.",
+        },
+    },
 )
 def consultas(consulta: esquemas.Consulta) -> esquemas.Respuesta:
     """Resuelve la pregunta de beneficios y devuelve la respuesta con sus fuentes."""

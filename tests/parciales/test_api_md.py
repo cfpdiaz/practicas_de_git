@@ -9,6 +9,7 @@ import sys
 import pytest
 from fastapi.testclient import TestClient
 
+import ejemplos_api
 import generar_api_md as g
 from servicio.main import app
 
@@ -107,6 +108,8 @@ def test_comprobar_detecta_un_documento_viejo(tmp_path, monkeypatch):
             "json": {"pregunta": "test"},
         },
     ]
+    # Tambien parchear en el modulo original para consistencia (sin_ejemplos usa ejemplos_api.EJEMPLOS)
+    monkeypatch.setattr(ejemplos_api, "EJEMPLOS", g.EJEMPLOS)
 
     try:
         codigo = g.main(["--comprobar"])
@@ -155,6 +158,8 @@ def test_comprobar_acepta_el_documento_nuevo(tmp_path, monkeypatch):
             "json": {"pregunta": "test"},
         },
     ]
+    # Tambien parchear en el modulo original para consistencia (sin_ejemplos usa ejemplos_api.EJEMPLOS)
+    monkeypatch.setattr(ejemplos_api, "EJEMPLOS", g.EJEMPLOS)
 
     try:
         # Generar el documento correcto
@@ -175,12 +180,12 @@ def test_todas_las_operaciones_tienen_ejemplos():
 
 
 def test_una_operacion_sin_ejemplos_se_nombra(monkeypatch):
-    """Si quitamos E-01, sin_ejemplos nombra 'GET /salud'."""
+    """Si quitamos E-01 y E-08, sin_ejemplos nombra 'GET /salud'."""
     original_ejemplos = g.EJEMPLOS[:]
-    # Quitar E-01 (GET /salud)
-    monkeypatch.setattr(
-        g, "EJEMPLOS", [e for e in original_ejemplos if e["id"] != "E-01"]
-    )
+    # Quitar E-01 y E-08 (GET /salud)
+    g.EJEMPLOS = [e for e in g.EJEMPLOS if e["id"] not in ("E-01", "E-08")]
+    # Tambien parchear en el modulo original para consistencia
+    monkeypatch.setattr(ejemplos_api, "EJEMPLOS", g.EJEMPLOS)
     spec = app.openapi()
     faltan = g.sin_ejemplos(spec)
     assert "GET /salud" in faltan, f"esperado 'GET /salud' en {faltan}"

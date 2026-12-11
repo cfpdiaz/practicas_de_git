@@ -2,6 +2,7 @@
 
 Servicio REST en FastAPI e interfaz web mínima para responder consultas de empleados sobre beneficios internos (seguro de salud, días libres, teletrabajo y bonos) citando la fuente documental de cada respuesta.
 Los fragmentos de beneficios residen en `servicio/logica.py` (`BENEFICIOS`) y, por omisión, el servicio opera con un modelo simulado sin requerir clave externa; la documentación interactiva vive en `http://127.0.0.1:8000/docs` y la interfaz web en `http://127.0.0.1:8080`.
+La referencia completa de la API con ejemplos ejecutados se genera en `docs/api.md` (ver `python generar_api_md.py`).
 Operaciones reales de la API (`servicio/main.py`):
 
 - `GET /salud`: devuelve el estado del servicio, `modelo_activo`, `entorno` y si hay clave configurada (`"configurado"` o `"sin clave"`).
@@ -21,6 +22,19 @@ Ejemplo de petición y respuesta en `POST /consultas`:
 }
 ```
 
+## Beneficios cubiertos por el manual
+
+El asistente conoce cuatro temas de RRHH con sus fuentes documentales:
+
+| Tema | Palabras clave (ejemplos) | Fuente |
+|------|---------------------------|--------|
+| seguro de salud | seguro, salud, copago, hospitalización, medic, ... | `docs/beneficios/seguro_salud.md` |
+| días libres | dias, libres, vacaciones, feriado, descanso, ... | `docs/beneficios/dias_libres.md` |
+| teletrabajo | teletrabajo, remoto, home office, distancia | `docs/beneficios/teletrabajo.md` |
+| bonos | bono, desempeño, sueldo, incentivo | `docs/beneficios/bonos.md` |
+
+La lista completa y actualizada siempre está en `docs/api.md` (sección **Beneficios cubiertos**).
+
 ## Requisitos
 
 - Docker con Compose v2 activo (`docker compose version` y `docker ps` operativos).
@@ -36,7 +50,7 @@ pip install -r requirements-dev.txt
 ```
 
 - **En Windows:** activa el entorno con `.venv\Scripts\activate` (CMD) o `.\.venv\Scripts\Activate.ps1` (PowerShell).
-- **Diferencia entre archivos de dependencias:** `requirements.txt` instala únicamente las librerías mínimas del servicio en producción usadas por `Dockerfile` (FastAPI, Uvicorn, Pydantic y `python-dotenv`). Si instalas solo `requirements.txt` e intentas correr las pruebas, faltarán `pytest` y `httpx2` (requerido por `TestClient`); `requirements-dev.txt` añade todo el entorno de pruebas, linting (`flake8`) y módulos de soporte.
+- **Diferencia entre archivos de dependencias:** `requirements.txt` instala únicamente las librerías mínimas del servicio en producción usadas por `Dockerfile` (FastAPI, Uvicorn, Pydantic y `python-dotenv`). Si instalas solo `requirements.txt` e intentas correr las pruebas, faltarán `pytest` y `httpx` (requerido por `TestClient`); `requirements-dev.txt` añade todo el entorno de pruebas, linting (`flake8`) y módulos de soporte.
 
 ## Configuración
 
@@ -85,6 +99,11 @@ python -m uvicorn servicio.main:app --port 8000
 ```
 
 Si también deseas iniciar la interfaz web sin Docker en otra terminal, ejecuta `python -m uvicorn interfaz.main:app --port 8080`.
+
+> **Nota para Windows PowerShell:** el `curl` nativo (`curl.exe`) no acepta comillas simples en el cuerpo JSON. Usa los ejemplos en Python de una línea que se incluyen en `docs/api.md` junto a cada `curl`, o invoca `curl.exe` con comillas dobles escapadas. Ejemplo:
+> ```powershell
+> python -c "import httpx; r=httpx.post('http://127.0.0.1:8000/consultas', json={'pregunta': '¿Qué cubre el seguro de salud?'}); print(r.status_code, r.json())"
+> ```
 
 ## Cómo comprobar que funciona
 
@@ -140,7 +159,7 @@ Verificadores complementarios del repositorio:
 - `servicio/`: paquete de la API FastAPI (`servicio/main.py`, `servicio/config.py`, `servicio/esquemas.py`, `servicio/logica.py`, `servicio/cadena.py`, `servicio/respaldo.py`, `servicio/seguridad.py`, `servicio/fundamentacion.py`, `servicio/contratos.py`, `servicio/errores.py`).
 - `interfaz/`: frontal web en FastAPI (`interfaz/main.py`, `interfaz/Dockerfile`, `interfaz/requirements.txt`).
 - `tests/`: batería de pruebas de integración y parciales (`tests/test_api.py`, `tests/test_auditoria_regresion.py`, `tests/parciales/`).
-- `docs/`: artefactos de diseño, pruebas, riesgos y fricción (`docs/ficha_diseno_funcional.md`, `docs/matriz_modelo.md`, `docs/matriz_pruebas.md`, `docs/matriz_riesgos.md`, `docs/registro_alucinaciones.md`, `docs/pruebas_parciales.md`, `docs/verificacion_cruzada.md`, `docs/diario_de_friccion.md`).
+- `docs/`: artefactos de diseño, pruebas, riesgos y fricción (`docs/ficha_diseno_funcional.md`, `docs/matriz_modelo.md`, `docs/matriz_pruebas.md`, `docs/matriz_riesgos.md`, `docs/registro_alucinaciones.md`, `docs/pruebas_parciales.md`, `docs/verificacion_cruzada.md`, `docs/diario_de_friccion.md`, `docs/api.md`, `docs/prueba_transferencia.md`).
 - Archivos raíz de despliegue y dependencias: `Dockerfile`, `compose.yaml`, `requirements.txt`, `requirements-dev.txt`, `.env.example`.
 - Verificadores y herramientas en raíz: `verificar_stack.py`, `verificar_matriz.py`, `verificar_mitigaciones.py`, `verificar_riesgos.py`, `verificar_parciales.py`, `verificar_entrega.py`, `verificar_readme.py`, `buscar_secretos.py`, `contar_friccion.py`, `mirar.py`.
 - Paquetes auxiliares del repositorio: `core/`, `prompts/`, `rag/`.
@@ -160,5 +179,5 @@ docker compose down
 - **Puerto `8000` u `8080` ocupado (`Errno 98` en Linux o macOS, `Errno 10048` en Windows):** ya existe un servidor escuchando en ese puerto; detén la instancia previa (`docker compose down` o cierra el proceso `uvicorn` anterior) o inicia la API en otro puerto con `--port 8001` (o ajusta `ports` en `compose.yaml`).
 - **Error `502` `"No se pudo contactar a la API"` en la interfaz (`8080`):** el servicio `api` está detenido; levántalo con `docker compose up -d api` o inicia `servicio.main:app` en el puerto `8000`.
 - **`GET /salud` devuelve `"modelo": "sin clave"` y `"modelo_activo": "simulado"`:** `GEMINI_API_KEY` está vacía o `MODELO` sigue en `"simulado"`; el comportamiento es normal para desarrollo sin clave.
-- **`No module named pytest` o falta `httpx2` al ejecutar pruebas:** se instaló `requirements.txt` en lugar de `requirements-dev.txt`; ejecuta `pip install -r requirements-dev.txt`.
+- **`No module named pytest` o falta `httpx` al ejecutar pruebas:** se instaló `requirements.txt` en lugar de `requirements-dev.txt`; ejecuta `pip install -r requirements-dev.txt`.
 - **`GET /` devuelve `404` en el puerto `8000`:** la API no expone ruta raíz; utiliza `/docs` o `/salud` en `127.0.0.1:8000` y `/` en `127.0.0.1:8080`.

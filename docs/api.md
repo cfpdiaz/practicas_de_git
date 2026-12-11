@@ -10,11 +10,22 @@ Verifica que el servicio responde
 
 Estado de salud, entorno y estado de configuración del modelo.
 
+### Campos de la respuesta
+
+| Campo | Significado |
+|-------|-------------|
+| estado | Estado general del servicio ('ok' o 'error'). |
+| modelo_activo | Nombre del modelo que está atendiendo ('simulado', 'respaldo', 'real' o 'ninguno'). |
+| entorno | Entorno de ejecución ('desarrollo' o 'produccion'). |
+| modelo | Estado de la clave del modelo real ('configurado' o 'sin clave'). |
+| motivo | Solo presente si estado='error': razón por la que el modelo real no está disponible. |
+
 ### Respuestas
 
 | Codigo | Descripcion |
 |--------|-------------|
 | 200 | Respuesta correcta. |
+| 503 | El modelo no esta disponible. |
 
 ### Ejemplos
 
@@ -22,6 +33,12 @@ Estado de salud, entorno y estado de configuración del modelo.
 
 ```bash
 curl -s http://127.0.0.1:8000/salud
+```
+
+*En Windows PowerShell, o si prefieres Python:*
+
+```bash
+python -c "import httpx; r=httpx.get('http://127.0.0.1:8000/salud'); print(r.status_code, r.json())"
 ```
 
 Respuesta: estado **200**.
@@ -32,6 +49,32 @@ Respuesta: estado **200**.
   "modelo_activo": "simulado",
   "entorno": "desarrollo",
   "modelo": "sin clave"
+}
+```
+
+#### E-08. GET /salud con MODELO=real sin GEMINI_API_KEY
+
+*Condicion: MODELO=real, sin `GEMINI_API_KEY`.*
+
+```bash
+curl -s http://127.0.0.1:8000/salud
+```
+
+*En Windows PowerShell, o si prefieres Python:*
+
+```bash
+python -c "import httpx; r=httpx.get('http://127.0.0.1:8000/salud'); print(r.status_code, r.json())"
+```
+
+Respuesta: estado **503**.
+
+```json
+{
+  "entorno": "desarrollo",
+  "modelo": "sin clave",
+  "estado": "error",
+  "modelo_activo": "ninguno",
+  "motivo": "falta GEMINI_API_KEY"
 }
 ```
 
@@ -47,12 +90,22 @@ Resuelve la pregunta de beneficios y devuelve la respuesta con sus fuentes.
 |-------|------|-----------|-------------|-------------|
 | pregunta | string | Si | 3 a 500 caracteres | Pregunta en lenguaje natural sobre beneficios internos (de 3 a 500 caracteres). |
 
+### Beneficios cubiertos
+
+| Tema | Palabras clave (ejemplos) | Fuente |
+|------|---------------------------|--------|
+| seguro de salud | seguro, salud, copago, hospitalización, medic, ... | docs/beneficios/seguro_salud.md |
+| días libres | dias, libres, vacaciones, feriado, feriados, ... | docs/beneficios/dias_libres.md |
+| teletrabajo | teletrabajo, remoto, remota, home office, distancia | docs/beneficios/teletrabajo.md |
+| bonos | bono, bonos, desempeno, sueldo, sueldos, ... | docs/beneficios/bonos.md |
+
 ### Respuestas
 
 | Codigo | Descripcion |
 |--------|-------------|
 | 200 | Respuesta correcta. |
 | 422 | Entrada invalida. |
+| 503 | El modelo no esta disponible. |
 
 ### Ejemplos
 
@@ -62,6 +115,12 @@ Resuelve la pregunta de beneficios y devuelve la respuesta con sus fuentes.
 curl -s -X POST http://127.0.0.1:8000/consultas \
   -H "Content-Type: application/json" \
   -d '{"pregunta": "¿Qué cubre el seguro de salud?"}'
+```
+
+*En Windows PowerShell, o si prefieres Python:*
+
+```bash
+python -c "import httpx, json; r=httpx.post('http://127.0.0.1:8000/consultas', json={"pregunta": "¿Qué cubre el seguro de salud?"}); print(r.status_code, r.json())"
 ```
 
 Respuesta: estado **200**.
@@ -83,6 +142,12 @@ curl -s -X POST http://127.0.0.1:8000/consultas \
   -d '{"pregunta": "¿Cubre el plan dental?"}'
 ```
 
+*En Windows PowerShell, o si prefieres Python:*
+
+```bash
+python -c "import httpx, json; r=httpx.post('http://127.0.0.1:8000/consultas', json={"pregunta": "¿Cubre el plan dental?"}); print(r.status_code, r.json())"
+```
+
 Respuesta: estado **200**.
 
 ```json
@@ -98,6 +163,12 @@ Respuesta: estado **200**.
 curl -s -X POST http://127.0.0.1:8000/consultas \
   -H "Content-Type: application/json" \
   -d '{"question": "seguro de salud"}'
+```
+
+*En Windows PowerShell, o si prefieres Python:*
+
+```bash
+python -c "import httpx, json; r=httpx.post('http://127.0.0.1:8000/consultas', json={"question": "seguro de salud"}); print(r.status_code, r.json())"
 ```
 
 Respuesta: estado **422**.
@@ -123,6 +194,12 @@ curl -s -X POST http://127.0.0.1:8000/consultas \
   -d '{"pregunta": "hi"}'
 ```
 
+*En Windows PowerShell, o si prefieres Python:*
+
+```bash
+python -c "import httpx, json; r=httpx.post('http://127.0.0.1:8000/consultas', json={"pregunta": "hi"}); print(r.status_code, r.json())"
+```
+
 Respuesta: estado **422**.
 
 ```json
@@ -144,6 +221,12 @@ Respuesta: estado **422**.
 curl -s -X POST http://127.0.0.1:8000/consultas \
   -H "Content-Type: application/json" \
   -d '{"pregunta": "   "}'
+```
+
+*En Windows PowerShell, o si prefieres Python:*
+
+```bash
+python -c "import httpx, json; r=httpx.post('http://127.0.0.1:8000/consultas', json={"pregunta": "   "}); print(r.status_code, r.json())"
 ```
 
 Respuesta: estado **422**.
@@ -169,6 +252,12 @@ curl -s -X POST http://127.0.0.1:8000/consultas \
   -d '{"pregunta": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}'
 ```
 
+*En Windows PowerShell, o si prefieres Python:*
+
+```bash
+python -c "import httpx, json; r=httpx.post('http://127.0.0.1:8000/consultas', json={"pregunta": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}); print(r.status_code, r.json())"
+```
+
 Respuesta: estado **422**.
 
 ```json
@@ -181,6 +270,31 @@ Respuesta: estado **422**.
       "problema": "String should have at most 500 characters"
     }
   ]
+}
+```
+
+#### E-09. POST /consultas con MODELO=real sin GEMINI_API_KEY
+
+*Condicion: MODELO=real, sin `GEMINI_API_KEY`.*
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/consultas \
+  -H "Content-Type: application/json" \
+  -d '{"pregunta": "¿Qué cubre el seguro de salud?"}'
+```
+
+*En Windows PowerShell, o si prefieres Python:*
+
+```bash
+python -c "import httpx, json; r=httpx.post('http://127.0.0.1:8000/consultas', json={"pregunta": "¿Qué cubre el seguro de salud?"}); print(r.status_code, r.json())"
+```
+
+Respuesta: estado **503**.
+
+```json
+{
+  "codigo": "modelo_no_disponible",
+  "mensaje": "El modelo no esta disponible: falta GEMINI_API_KEY."
 }
 ```
 

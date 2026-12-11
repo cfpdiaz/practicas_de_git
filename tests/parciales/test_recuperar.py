@@ -114,3 +114,17 @@ def test_palabra_clave_con_tilde_se_normaliza():
     con_tilde = "¿Cubre la hospitalizaci\u00f3n?"
     sin_tilde = "¿Cubre la hospitalizacion?"
     assert recuperar(con_tilde) == recuperar(sin_tilde) != []
+
+
+def test_limitacion_lim_02_otro_idioma_y_sinonimos():
+    """LIM-02: consultas en otro idioma y con sinonimo no reconocido."""
+    import transferencia
+
+    consultas = [
+        obs["pregunta"]
+        for obs in transferencia.OBSERVACIONES
+        if obs.get("ref") == "LIM-02"
+    ]
+    assert len(consultas) == 2
+    for consulta in consultas:
+        assert recuperar(consulta) == []

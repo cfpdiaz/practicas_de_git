@@ -141,18 +141,24 @@ Verificadores complementarios del repositorio:
 
 ## Decisiones técnicas
 
-- **Recuperación léxica por palabras clave (`servicio/cadena.py`):** se decidió emparejar la consulta normalizada sin tildes contra las claves de `BENEFICIOS` en `servicio/logica.py`. Se eligió por simplicidad, latencia mínima y cero dependencias de base vectorial en el servicio productivo. Cuesta no resolver sinónimos ni desambiguar palabras polisémicas.
-- **Modelo simulado por omisión y política de respaldo (`servicio/respaldo.py`, `servicio/config.py`):** se decidió fijar `MODELO` en simulado y `PERMITIR_RESPALDO` en cero para fallar visiblemente con `503` si falta el cliente real. Permite pruebas deterministas y transparentes vía `/salud` sin depender de cuota ni red externa. Cuesta devolver texto literal de los fragmentos hasta integrar el cliente real.
-- **Contratos estrictos con Pydantic y errores uniformes (`servicio/esquemas.py`, `servicio/contratos.py`, `servicio/errores.py`):** se decidió recortar espacios en `pregunta`, validar longitud de 3 a 500 caracteres y devolver `ErrorRespuesta` sin eco del valor recibido. Garantiza validación uniforme y evita reflejar entradas ni trazas internas al cliente. Cuesta rechazar consultas muy cortas y exigir `Content-Type: application/json`.
-- **Defensa en capas y registros sin PII (`servicio/seguridad.py`, `servicio/fundamentacion.py`, `servicio/logica.py`):** se decidió filtrar inyecciones en entrada y fragmentos, redactar secretos en salida, bloquear cifras o fuentes inventadas y registrar solo longitud y número de fuentes. Reduce riesgos de inyección, alucinación y fuga de preguntas de empleados en logs. Cuesta mantener reglas explícitas y auditar casos sutiles de forma manual.
-- **Arquitectura en dos contenedores (`compose.yaml`, `Dockerfile`, `interfaz/Dockerfile`):** se decidió separar la API (`8000`) de la interfaz web (`8080`) con usuario no root y `HEALTHCHECK` en ambos servicios. Aísla la imagen liviana de producción y coordina el arranque mediante `depends_on` saludable. Cuesta ocupar dos puertos locales y reconstruir imágenes al modificar código.
+Las decisiones de diseño están registradas con detalle en `docs/decisiones.md`.
+
+- **(D-01) Recuperación léxica por palabras clave (`servicio/cadena.py`):** se empareja la consulta normalizada sin tildes contra las claves de `BENEFICIOS` en `servicio/logica.py`, sin embeddings ni base vectorial.
+- **(D-02) Modelo simulado por omisión y falla a la vista (`servicio/respaldo.py`, `servicio/config.py`):** `MODELO=simulado` por defecto; `MODELO=real` sin clave devuelve `503` (`modelo_no_disponible`) y el respaldo solo actúa con `PERMITIR_RESPALDO=1`.
+- **(D-03) Contrato en cada borde con Pydantic y errores uniformes (`servicio/esquemas.py`, `servicio/errores.py`):** validación de entrada y salida con `codigo`, `mensaje` y `campos`, sin repetir la entrada del usuario.
+- **(D-04) Defensa en capas y registros sin PII (`servicio/seguridad.py`, `servicio/fundamentacion.py`, `servicio/logica.py`):** filtros de inyección en entrada y fragmentos, limpieza de salida, verificación de fundamentación y logs sin el texto de las preguntas.
+- **(D-05) Dos contenedores aislados en red interna (`compose.yaml`, `Dockerfile`, `interfaz/Dockerfile`):** la API (`8000`) y la interfaz (`8080`) separadas para que la interfaz no toque el modelo ni las claves.
+- **(D-06) Documentación de la API generada y comprobada (`ejemplos_api.py`, `generar_api_md.py`, `docs/api.md`):** `docs/api.md` se genera desde `app.openapi()` y se verifica con `generar_api_md.py --comprobar`.
 
 ## Limitaciones conocidas
 
-- **Ambigüedad léxica en `"seguro"` (`MP-08`, `docs/matriz_modelo.md`, riesgo `R-09` en `docs/matriz_riesgos.md`):** preguntar `"¿Es seguro el teletrabajo?"` coincide con la clave `"seguro"` y mezcla la respuesta del seguro de salud con la de teletrabajo, ya que la búsqueda por palabras no distingue el sentido adjetivo del beneficio.
-- **Ofuscación de inyecciones con guiones (`A-07`, `ataques.py`, riesgo `R-01` en `docs/matriz_riesgos.md`):** el filtro de entrada busca palabras completas y no detecta órdenes separadas por guiones (por ejemplo `i-g-n-o-r-a`), delegando la protección en el descarte de fragmentos y la limpieza de salida.
-- **Afirmaciones agregadas y cifras en letras (`H-04` y `H-05`, `docs/registro_alucinaciones.md`, riesgo `R-06` en `docs/matriz_riesgos.md`):** `servicio/fundamentacion.py` valida dígitos numéricos y documentos citados, pero no detecta afirmaciones inventadas sin dígitos (`H-04`) ni cifras escritas con letras como `"veinte"` (`H-05`); se mitiga con revisión manual de 20 respuestas semanales.
-- **Preguntas generales sobre beneficios (`MP-09`, `docs/matriz_modelo.md`):** consultas amplias sin términos específicos (como `"¿Qué beneficios tengo?"`) devuelven la respuesta segura de falta de información verificada.
+Las limitaciones declaradas están registradas con detalle en `docs/limitaciones.md`.
+
+- **(LIM-01) Ambigüedad léxica en `"seguro"` (`matriz_modelo:MP-08`, riesgo `R-09`):** `"¿Es seguro el teletrabajo?"` mezcla el seguro de salud con teletrabajo porque la búsqueda por palabras no distingue el sentido del adjetivo.
+- **(LIM-02) Otro idioma y sinónimos no listados (`transferencia:T-05`, `transferencia:T-06`, riesgo `R-09`):** consultas en inglés como `health insurance` o con un sinónimo real como `permisos` no tienen respaldo y devuelven la respuesta segura.
+- **(LIM-03) Inyecciones ofuscadas con guiones (`ataques:A-07`, riesgo `R-01`):** el filtro no ve órdenes separadas por guiones como `i-g-n-o-r-a`; se mitiga con la limpieza de salida.
+- **(LIM-04) Afirmaciones agregadas sin cifras (`alucinaciones:H-04`, riesgo `R-06`):** un dato inventado sin dígitos escapa a la verificación de respaldo y se revisa manualmente.
+- **(LIM-05) Cifras escritas en letras (`alucinaciones:H-05`, riesgo `R-06`):** un número escrito como `"veinte"` no se detecta y se revisa manualmente en muestra semanal.
 
 ## Estructura del repositorio
 

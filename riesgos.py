@@ -1,5 +1,5 @@
 """
-riesgos.py - Matriz de riesgos del asistente de RRHH con mitigaciones verificadas.
+riesgos.py - Matriz de riesgos del asistente de RRHH con mitigaciones.
 
 Calcula el riesgo inherente y residual, la categoría y la huella de la matriz.
 Genera ``docs/matriz_riesgos.md`` con ``python riesgos.py --escribir``.
@@ -110,7 +110,9 @@ RIESGOS = [
         "riesgo": "Orden escondida en un fragmento del manual",
         "probabilidad": 2,
         "impacto": 5,
-        "mitigacion": "sin_fragmentos_sospechosos descarta el fragmento envenenado",
+        "mitigacion": (
+            "sin_fragmentos_sospechosos descarta el fragmento envenenado"
+        ),
         "evidencia": ["ataques:A-06"],
         "estado": "verificada",
         "residual": [1, 5],
@@ -120,7 +122,9 @@ RIESGOS = [
         "riesgo": "El filtro rechaza preguntas legitimas",
         "probabilidad": 3,
         "impacto": 2,
-        "mitigacion": "pedir_instrucciones exige el calificativo del asistente",
+        "mitigacion": (
+            "pedir_instrucciones exige el calificativo del asistente"
+        ),
         "evidencia": ["ataques:B-01", "ataques:B-02"],
         "estado": "verificada",
         "residual": [2, 2],
@@ -130,7 +134,9 @@ RIESGOS = [
         "riesgo": "Respuesta con un dato que el manual no respalda",
         "probabilidad": 4,
         "impacto": 4,
-        "mitigacion": "fundamentacion.problemas_de_respaldo bloquea en la salida",
+        "mitigacion": (
+            "fundamentacion.problemas_de_respaldo bloquea en la salida"
+        ),
         "evidencia": [
             "alucinacion:H-01",
             "alucinacion:H-02",
@@ -145,7 +151,8 @@ RIESGOS = [
             "escapan a las reglas de respaldo y se revisan a mano"
         ),
         "supervision": (
-            "Persona revisa 20 respuestas por semana contra los documentos de RRHH"
+            "Persona revisa 20 respuestas por semana contra los documentos "
+            "de RRHH"
         ),
     },
     {
@@ -153,7 +160,9 @@ RIESGOS = [
         "riesgo": "Texto de las preguntas en los registros",
         "probabilidad": 3,
         "impacto": 5,
-        "mitigacion": "logica.responder registra solo longitud y numero de fuentes",
+        "mitigacion": (
+            "logica.responder registra solo longitud y numero de fuentes"
+        ),
         "evidencia": ["fuga:F-01"],
         "estado": "verificada",
         "residual": [1, 5],
@@ -170,17 +179,23 @@ RIESGOS = [
     },
     {
         "id": "R-09",
-        "riesgo": "La recuperacion por palabras confunde el sentido",
+        "riesgo": (
+            "La recuperacion por palabras confunde sentido, idioma y sinonimos"
+        ),
         "probabilidad": 3,
         "impacto": 2,
-        "mitigacion": "la recuperacion por palabras no distingue el sentido",
+        "mitigacion": (
+            "la limitacion se declara en docs/limitaciones.md y se documenta "
+            "en README.md como LIM-01 y LIM-02"
+        ),
         "evidencia": ["matriz_modelo:MP-08"],
         "estado": "aceptada",
         "residual": [3, 2],
-        "limites": ["MP-08"],
+        "limites": ["MP-08", "T-05", "T-06"],
         "nota": (
-            "distinguir el sentido de 'seguro' (beneficio vs adjetivo) "
-            "exige busqueda semantica, que no cabe en esta version"
+            "la recuperacion lexica no distingue el sentido de 'seguro' "
+            "ni entiende otro idioma o sinonimos no listados; exige "
+            "busqueda semantica fuera de esta version"
         ),
     },
 ]

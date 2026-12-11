@@ -93,6 +93,7 @@ OBSERVACIONES = [
             "Pregunto en ingles (ej. 'health insurance' o 'vacation "
             "policy') y el servicio no responde fuera del manual."
         ),
+        "pregunta": "health insurance",
         "ref": "LIM-02",
         "verificacion": None,
     },
@@ -106,6 +107,7 @@ OBSERVACIONES = [
             "Pregunto en espanol con un sinonimo real que el recuperador "
             "no reconoce (verificado contra el lexico de claves)."
         ),
+        "pregunta": "¿Cuántos permisos tengo al año?",
         "ref": "LIM-02",
         "verificacion": None,
     },

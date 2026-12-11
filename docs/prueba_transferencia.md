@@ -1,7 +1,7 @@
 # Prueba cruzada de transferencia
 
 Fecha: 2026-12-10
-Huella: b9dfa9d0be5a
+Huella: bce76a8a6583
 Lector: companero de curso (Windows 11)
 Meta: <= 30 min, 0 preguntas al autor
 Pasadas: 2
